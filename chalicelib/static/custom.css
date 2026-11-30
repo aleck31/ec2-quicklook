@@ -25,7 +25,9 @@ small,.help{font-size:.875rem;color:var(--muted)}
 .shell{max-width:76rem;margin:0 auto;padding:0 1rem}
 header{background:var(--paper);border-bottom:1px solid var(--line)}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:4.5rem}
-.brand{font-size:1.2rem;text-decoration:none;white-space:nowrap;color:var(--ink)}
+.brand{display:inline-flex;align-items:center;gap:.6rem;font-size:1.2rem;text-decoration:none;white-space:nowrap;color:var(--ink)}
+.brand img{flex:none;width:2.25rem;height:2.25rem}
+main.shell{padding-top:1.5rem}
 .brand strong{font-weight:700}
 .navlink{font-size:.875rem;padding:.65rem 0;min-height:2.75rem}
 .workspace{display:grid;gap:1rem;align-items:start}
