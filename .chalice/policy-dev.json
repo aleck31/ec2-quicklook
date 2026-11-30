@@ -17,7 +17,6 @@
                 "pricing:DescribeServices",
                 "pricing:GetAttributeValues",
                 "pricing:GetProducts",
-                "secretsmanager:GetSecretValue",
                 "apigateway:POST",
                 "apigateway:GET"
             ],
