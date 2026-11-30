@@ -23,7 +23,7 @@ new Vue({
       try {
         console.log('Loading instance detail...');
         this.loading = true;
-        const response = await axios.get('/instance/detail', {
+        const response = await axios.get('instance/detail', {
           params: {
             region: this.region,
             type: this.type
