@@ -21,6 +21,7 @@ h3{font-size:1.05rem}
 p{margin-top:.7rem}
 small,.help{font-size:.875rem;color:var(--muted)}
 .help{margin:.4rem 0 .85rem}
+.help.field-error{color:var(--red);font-weight:600}
 .shell{max-width:76rem;margin:0 auto;padding:0 1rem}
 header{background:var(--paper);border-bottom:1px solid var(--line)}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:4.5rem}

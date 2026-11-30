@@ -1,3 +1,4 @@
+import json
 import os
 import jinja2
 import boto3
@@ -6,6 +7,7 @@ from typing import Dict, Any, List
 from chalice.app import Response
 from chalicelib import file, config
 from chalicelib.catalog import list_sync_regions
+from chalicelib import sdk
 from chalicelib.sdk import timed_lru_cache
 from chalicelib.utils import build_api_endpoint
 from chalicelib.log import logger
@@ -74,6 +76,7 @@ def index() -> Response:
         
         context = {
             'region': region,
+            'volumeLimits': json.dumps(sdk.VOLUME_SIZE_LIMITS_GIB),
             'apiDocsUrl': build_api_endpoint(bp.current_app.current_request, "api/docs"),
             'version': bp.current_app.version['version']
         }

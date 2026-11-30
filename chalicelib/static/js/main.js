@@ -3,6 +3,7 @@
 QuickLook.mount({
   data() {
     return {
+      volumeLimits: JSON.parse(document.querySelector('#app').dataset.volumeLimits || '{}'),
       form: { region: document.querySelector('#app').dataset.region || 'us-east-1', category: 'general', arch: '', family: '', size: '', operation: 'RunInstances', voltype: 'gp3', volsize: 60 },
       regions: [], operations: [], voltypes: [], categories: [], families: [], sizes: [],
       metadataLoading: false, metadataErrors: [], familyLoading: false, sizesLoading: false, sizesError: false, catalogError: false, catalogReady: false,
@@ -40,8 +41,17 @@ QuickLook.mount({
         families: this.categoryFamilies.filter(family => family.vendor === vendor).sort((a, b) => Number(b.currentGeneration) - Number(a.currentGeneration) || a.name.localeCompare(b.name, undefined, { numeric: true }))
       }));
     },
+    volumeLimit() { return this.volumeLimits[this.form.voltype] || [1, null]; },
+    volumeSizeValid() {
+      const [low, high] = this.volumeLimit, size = this.form.volsize;
+      return Number.isInteger(size) && size >= low && (high === null || size <= high);
+    },
+    volumeSizeHelp() {
+      const [low, high] = this.volumeLimit, range = high === null ? `at least ${low.toLocaleString()} GiB` : `${low.toLocaleString()}–${high.toLocaleString()} GiB`;
+      return this.volumeSizeValid ? `${this.form.voltype}: ${range}` : `Enter a whole number, ${range} for ${this.form.voltype}.`;
+    },
     canRequest() {
-      return !this.pricing && !this.metadataLoading && !this.metadataError && !this.catalogLoading && !this.catalogError && !this.sizesError && this.selectedFamily?.architecture === this.form.arch &&
+      return !this.pricing && this.volumeSizeValid && !this.metadataLoading && !this.metadataError && !this.catalogLoading && !this.catalogError && !this.sizesError && this.selectedFamily?.architecture === this.form.arch &&
         this.sizes.some(size => size.instanceType === this.form.size) && this.form.operation && this.form.voltype;
     },
     stale() { return this.quote && this.identity(this.quote.config) !== this.identity(this.form); },

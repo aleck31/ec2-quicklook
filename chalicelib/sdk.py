@@ -16,6 +16,25 @@ from chalicelib.log import logger
 INSTANCE_TYPE_URL = 'https://aws.amazon.com/cn/ec2/instance-types/'
 VOLUME_TYPE_URL = 'https://aws.amazon.com/cn/ebs/volume-types/'
 
+# EBS volume size range in GiB, from https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html
+VOLUME_SIZE_LIMITS_GIB = {
+    'gp3': (1, 65536), 'gp2': (1, 16384), 'io2': (4, 65536), 'io1': (4, 16384),
+    'st1': (125, 16384), 'sc1': (125, 16384), 'standard': (1, 1024),
+}
+
+
+def validate_volume_size(volume_type: str, size: str) -> int:
+    """Volume size as an integer within the type's range; raises INVALID_PARAMS otherwise"""
+    low, high = VOLUME_SIZE_LIMITS_GIB.get(volume_type, (1, None))
+    try:
+        value = int(size)
+    except (TypeError, ValueError):
+        raise PricingServiceError(f"Volume size must be a whole number of GiB, got {size!r}", error_code="INVALID_PARAMS")
+    if value < low or (high is not None and value > high):
+        limit = f"{low}-{high}" if high is not None else f"at least {low}"
+        raise PricingServiceError(f"{volume_type} volume size must be {limit} GiB, got {value}", error_code="INVALID_PARAMS")
+    return value
+
 # Define a generic type for the function
 T = TypeVar('T')
 
@@ -344,6 +363,7 @@ class PricingClient:
 
     def get_product_volume(self, params: VolumeProductParams) -> ProductResponse:
         """Get EBS volume Attributes and ListPrice [unit: GB-Mo]"""
+        size = validate_volume_size(params['type'], params['size'])
         try:
             # Build filters, excluding None values
             filters = [
@@ -401,7 +421,7 @@ class PricingClient:
                 'unit': 'Month',
                 'pricePerUnit': {
                     'currency': currency,
-                    'value': value * float(params['size'])
+                    'value': value * size
                 },
                 'effectiveDate': terms['effectiveDate']
             })

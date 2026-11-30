@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %} - prices{% endblock %}
 {% block content %}
-<div id="app" v-cloak data-region="{{ region | e }}">
+<div id="app" v-cloak data-region="{{ region | e }}" data-volume-limits="{{ volumeLimits | e }}">
   <h1 class="visually-hidden">EC2 prices and comparison</h1>
   <div class="page-links"><a href="#comparison">Comparison ([[ comparison.length ]]/8)</a></div>
   <div class="workspace">
@@ -28,7 +28,7 @@
         <select id="operation" v-model="form.operation" :disabled="!operations.length" required><option v-for="operation in operations" :key="operation.operation" :value="operation.operation">[[ operation.platform ]]</option></select>
         <fieldset><legend>EBS volume</legend><div class="fields">
           <div><label for="voltype">Volume type</label><select id="voltype" v-model="form.voltype" :disabled="!voltypes.length" required><option v-for="type in voltypes" :key="type">[[ type ]]</option></select></div>
-          <div><label for="volsize">Size (GiB)</label><input id="volsize" v-model.number="form.volsize" type="number" min="1" step="1" required></div>
+          <div><label for="volsize">Size (GiB)</label><input id="volsize" v-model.number="form.volsize" type="number" :min="volumeLimit[0]" :max="volumeLimit[1]" step="1" required aria-describedby="volsize-help" :aria-invalid="!volumeSizeValid"><p id="volsize-help" class="help" :class="{'field-error': !volumeSizeValid}">[[ volumeSizeHelp ]]</p></div>
         </div></fieldset>
         <button class="primary getprice" type="submit" :disabled="!canRequest">[[ pricing ? 'Getting price…' : 'Get price' ]]</button>
         <p class="help">On-demand · shared tenancy · 730 hours/month</p>
