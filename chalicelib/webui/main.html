@@ -13,8 +13,19 @@
         <select id="region" v-model="form.region" :disabled="!regions.length" @change="loadFamilies" required><option v-for="region in regions" :key="region.code" :value="region.code">[[ regionLabel(region.code) ]]</option></select>
         <label for="category">Category</label>
         <select id="category" v-model="form.category" @change="changeCategory" :disabled="familyLoading || !categoryOptions.length" required><option v-for="category in categoryOptions" :key="category.category" :value="category.category">[[ categoryLabel(category) ]]</option></select>
-        <div class="field-label"><label for="family">Family</label><p class="help">Architecture: <output id="architecture" for="family" aria-label="Architecture">[[ form.arch || '—' ]]</output></p></div>
-        <select id="family" v-model="form.family" @change="loadSizes" :disabled="familyLoading || !categoryFamilies.length" required aria-describedby="family-status"><option value="" disabled>Choose a family</option><optgroup v-for="group in familyGroups" :key="group.name" :label="group.name"><option v-for="family in group.families" :key="family.name" :value="family.name" :class="{'recommended-option': family.currentGeneration, 'legacy-option': family.retired}">[[ familyLabel(family) ]]</option></optgroup></select>
+        <div class="field-label"><label id="family-label" for="family">Family</label><p class="help">Architecture: <output id="architecture" for="family" aria-label="Architecture">[[ form.arch || '—' ]]</output></p></div>
+        <div class="picker" ref="picker">
+          <button id="family" type="button" role="combobox" class="picker-button" aria-haspopup="listbox" aria-controls="family-list" :aria-expanded="String(pickerOpen)" :aria-activedescendant="pickerOpen && activeFamily ? optionId(activeFamily) : null" aria-labelledby="family-label family-value" aria-describedby="family-status" :disabled="familyLoading || !categoryFamilies.length" @click="togglePicker" @keydown="pickerKey" @blur="closePicker">
+            <span id="family-value" class="picker-value" :class="familyClass(selectedFamily)"><span v-if="selectedFamily" class="mark" aria-hidden="true"></span>[[ selectedFamily ? selectedFamily.name : 'Choose a family' ]]<span class="visually-hidden">[[ familyStatus(selectedFamily) ]]</span></span>
+          </button>
+          <ul v-show="pickerOpen" id="family-list" ref="pickerList" class="picker-list" role="listbox" aria-labelledby="family-label" @mousedown.prevent>
+            <template v-for="group in familyGroups" :key="group.name">
+              <li role="presentation" class="picker-group">[[ group.name ]]</li>
+              <li v-for="family in group.families" :key="family.name" :id="optionId(family.name)" role="option" :aria-selected="String(family.name === form.family)" :class="[familyClass(family), { active: family.name === activeFamily }]" @mousedown.prevent="chooseFamily(family.name)" @mousemove="activeFamily = family.name"><span class="mark" aria-hidden="true"></span>[[ family.name ]]<span v-if="familyNote(family)" class="note">[[ familyNote(family) ]]</span><span class="visually-hidden">[[ familyStatus(family) ]]</span></li>
+            </template>
+          </ul>
+        </div>
+        <p v-if="categoryFamilies.length" class="help picker-legend" aria-hidden="true"><span class="mark rec"></span>Recommended<span class="mark legacy"></span>Legacy</p>
         <p v-show="familyLoading" id="family-status" class="help" role="status">Loading instance families…</p>
         <div v-if="catalogError" class="alert error" role="alert"><p>Could not load instance families for [[ form.region ]].</p><button type="button" @click="loadFamilies">Retry instance options</button></div>
         <p v-else-if="!familyLoading && catalogReady && !categoryFamilies.length" class="alert" role="status">No families returned for this category in [[ form.region ]]. Choose another category or region.</p>

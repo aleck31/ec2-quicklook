@@ -3,6 +3,7 @@
 QuickLook.mount({
   data() {
     return {
+      pickerOpen: false, activeFamily: '', typeahead: '', typeaheadAt: 0,
       volumeLimits: JSON.parse(document.querySelector('#app').dataset.volumeLimits || '{}'),
       form: { region: document.querySelector('#app').dataset.region || 'us-east-1', category: 'general', arch: '', family: '', size: '', operation: 'RunInstances', voltype: 'gp3', volsize: 60 },
       regions: [], operations: [], voltypes: [], categories: [], families: [], sizes: [],
@@ -38,7 +39,7 @@ QuickLook.mount({
       });
       return names.map(vendor => ({
         name: vendor === 'AWS' ? 'AWS Graviton' : vendor || 'Other processors',
-        families: this.categoryFamilies.filter(family => family.vendor === vendor).sort((a, b) => Number(b.currentGeneration) - Number(a.currentGeneration) || a.name.localeCompare(b.name, undefined, { numeric: true }))
+        families: this.categoryFamilies.filter(family => family.vendor === vendor).sort((a, b) => this.familyRank(a) - this.familyRank(b) || a.name.localeCompare(b.name, undefined, { numeric: true }))
       }));
     },
     volumeLimit() { return this.volumeLimits[this.form.voltype] || [1, null]; },
@@ -118,12 +119,59 @@ QuickLook.mount({
     },
     familyCategory(family) { return this.categories.some(category => category.category === family.category) ? family.category : 'other'; },
     categoryLabel(category) { return category.description ? `${category.display_name} — ${category.description}` : category.display_name; },
-    familyLabel(family) {
-      const parts = [family.name];
-      if (family.note && !['Intel', 'AMD', 'ARM', 'Graviton'].includes(family.note)) parts.push(family.note);
-      if (family.currentGeneration) parts.push('Recommended');
-      if (family.retired) parts.push('Legacy');
-      return parts.join(' — ');
+    familyRank(family) { return family.retired ? 2 : family.currentGeneration ? 0 : 1; },
+    familyClass(family) { return family ? { rec: family.currentGeneration && !family.retired, legacy: family.retired } : {}; },
+    familyStatus(family) { return !family ? '' : family.retired ? ', legacy' : family.currentGeneration ? ', recommended' : ''; },
+    // The vendor is already the group heading; keep only what the note adds (storage, GPU, Graviton generation)
+    familyNote(family) { return (family.note || '').split('/').map(part => part.trim()).filter(part => part && !['Intel', 'AMD', 'ARM', 'Graviton'].includes(part)).join(' · '); },
+    optionId(name) { return `family-option-${name}`; },
+    pickerFamilies() { return this.familyGroups.flatMap(group => group.families); },
+    togglePicker() { this.pickerOpen ? this.closePicker() : this.openPicker(); },
+    openPicker() {
+      if (!this.categoryFamilies.length) return;
+      this.pickerOpen = true;
+      const name = this.form.family || this.pickerFamilies()[0]?.name;
+      this.activeFamily = name;
+      // Center the current choice so its neighbours (and group heading) stay visible
+      this.$nextTick(() => {
+        const list = this.$refs.pickerList, option = document.getElementById(this.optionId(name));
+        if (list && option) list.scrollTop = option.offsetTop - (list.clientHeight - option.offsetHeight) / 2;
+      });
+    },
+    closePicker() { this.pickerOpen = false; },
+    moveActive(name) {
+      if (!name) return;
+      this.activeFamily = name;
+      this.$nextTick(() => document.getElementById(this.optionId(name))?.scrollIntoView({ block: 'nearest' }));
+    },
+    chooseFamily(name) {
+      this.closePicker();
+      if (name && name !== this.form.family) { this.form.family = name; this.loadSizes(); }
+    },
+    pickerKey(event) {
+      const names = this.pickerFamilies().map(family => family.name);
+      const index = names.indexOf(this.activeFamily);
+      const move = target => { event.preventDefault(); if (!this.pickerOpen) this.openPicker(); else this.moveActive(names[Math.max(0, Math.min(names.length - 1, target))]); };
+      switch (event.key) {
+        case 'ArrowDown': return move(index + 1);
+        case 'ArrowUp': return move(index - 1);
+        case 'Home': return this.pickerOpen && move(0);
+        case 'End': return this.pickerOpen && move(names.length - 1);
+        case 'PageDown': return this.pickerOpen && move(index + 8);
+        case 'PageUp': return this.pickerOpen && move(index - 8);
+        case 'Enter': case ' ':
+          event.preventDefault();
+          return this.pickerOpen ? this.chooseFamily(this.activeFamily) : this.openPicker();
+        case 'Escape': if (this.pickerOpen) { event.preventDefault(); this.closePicker(); } return;
+        case 'Tab': return this.closePicker();
+      }
+      if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        const now = Date.now();
+        this.typeahead = (now - this.typeaheadAt < 700 ? this.typeahead : '') + event.key.toLowerCase();
+        this.typeaheadAt = now;
+        const match = names.find(name => name.startsWith(this.typeahead));
+        if (match) { if (!this.pickerOpen) this.openPicker(); this.moveActive(match); }
+      }
     },
     defaultFamily() {
       const current = this.categoryFamilies.filter(family => family.currentGeneration);
