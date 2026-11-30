@@ -1,11 +1,12 @@
 {
     "name": "regions",
-    "version": "2025.01",
-    "url":"https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.RegionsAndAvailabilityZones.html",
+    "version": "2026.11",
+    "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.RegionsAndAvailabilityZones.html",
     "description": "Amazon EC2 Regions Config",
-    "config":{
+    "config": {
         "af-south-1": "非洲（开普敦）",
         "ap-east-1": "亚太地区（香港）",
+        "ap-east-2": "亚太地区（台北）",
         "ap-northeast-1": "亚太地区（东京）",
         "ap-northeast-2": "亚太地区（首尔）",
         "ap-northeast-3": "亚太地区（大阪）",
@@ -16,6 +17,7 @@
         "ap-southeast-3": "亚太地区（雅加达）",
         "ap-southeast-4": "亚太地区（墨尔本）",
         "ap-southeast-5": "亚太地区（马来西亚）",
+        "ap-southeast-6": "亚太地区（新西兰）",
         "ap-southeast-7": "亚太地区（泰国）",
         "ca-central-1": "加拿大（蒙特利尔）",
         "ca-west-1": "加拿大（卡尔加里）",

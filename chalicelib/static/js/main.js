@@ -402,7 +402,7 @@ new Vue({
 
       this.regionOptions = regionResponse.data.map(region => ({
         value: region.code,
-        text: `${region.code} ${region.name}`
+        text: region.name ? `${region.code} ${region.name}` : region.code
       }));
 
       this.operationOptions = operationResponse.data.map(op => ({

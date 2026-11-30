@@ -5,7 +5,9 @@ from datetime import datetime, timedelta
 from typing import Dict, Any, List
 from chalice.app import Response
 from chalicelib import file, config
+from chalicelib.catalog import list_sync_regions
 from chalicelib.clients import get_ec2_client, get_pricing_client
+from chalicelib.sdk import timed_lru_cache
 from chalicelib.utils import build_api_endpoint, optimize_js
 from chalicelib.log import logger
 from . import bp
@@ -43,23 +45,17 @@ def render(templ_path: str, context: Dict[str, Any]) -> str:
         raise
 
 
+@timed_lru_cache(seconds=86400, maxsize=1)
 def list_ec2_regions() -> List[Dict[str, str]]:
-    """Get list of EC2 regions
-    
-    Returns:
-        List of dicts containing region code and name
-        
+    """Regions that have instance type data (enabled in this account, plus China), with display names
+
     Raises:
         Exception: If region listing fails
     """
     try:
-        # Query region list from Dynamodb table
-        region_dict = config.load_config('regions')
-        aws_regions = boto3._get_default_session().get_available_regions('ec2')
-        gcr_regions = boto3._get_default_session().get_available_regions('ec2', 'aws-cn')
-        aws_regions.extend(gcr_regions)
-        region_list = [{'code': r, 'name': region_dict.get(r)} for r in aws_regions]
-        return region_list
+        region_names = config.load_config('regions')
+        regions = list_sync_regions(boto3.session.Session())
+        return [{'code': r, 'name': region_names.get(r)} for r in regions]
     except Exception as ex:
         logger.error(f"Failed to list EC2 regions: {str(ex)}")
         raise
