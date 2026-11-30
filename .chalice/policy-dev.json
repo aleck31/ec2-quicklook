@@ -18,7 +18,6 @@
                 "pricing:DescribeServices",
                 "pricing:GetAttributeValues",
                 "pricing:GetProducts",
-                "apigateway:POST",
                 "apigateway:GET"
             ],
             "Resource": "*"
@@ -37,22 +36,9 @@
             "Effect": "Allow",
             "Action": [
                 "dynamodb:GetItem",
-                "dynamodb:PutItem",
-                "dynamodb:Query",
-                "dynamodb:Scan",
-                "dynamodb:DeleteItem",
-                "dynamodb:UpdateItem"
+                "dynamodb:PutItem"
             ],
             "Resource": "arn:aws:dynamodb:*:*:table/quicklook-*"
-        },
-        {
-            "Effect": "Allow",
-            "Action": [
-                "ssm:GetParameter"
-            ],
-            "Resource": [
-                "arn:aws:ssm:*:*:parameter/ec2-quicklook/auth-key"
-            ]
         }
     ]
 }

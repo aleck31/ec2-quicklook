@@ -2,13 +2,11 @@ import os
 import uuid
 import json
 import argparse
-import base64
 import boto3
 from chalicelib.utils import write_local_env_var, exist_in_config, load_local_env_var, load_json_file
 
 
 # Define Constants
-AUTH_KEY_PARAM_NAME = '/ec2-quicklook/auth-key'
 TABLES = {
     'app': {
         'prefix': 'quicklook-app',
@@ -29,29 +27,6 @@ def get_session(region=None):
             _BOTO3_SESSION = boto3.Session()
         print(f"Session in region: {_BOTO3_SESSION.region_name}")
     return _BOTO3_SESSION
-
-
-def create_auth_key_if_needed():
-    '''Create auth key if it doesn't exist'''
-    session = get_session()
-    client_ssm = session.client('ssm')
-    try:
-        resp = client_ssm.get_parameter(Name=AUTH_KEY_PARAM_NAME)
-        print(f"Skipping, resource {resp['Parameter']['Name']} already exists")
-        return resp['Parameter']['Name']
-    except client_ssm.exceptions.ParameterNotFound:
-        kms = session.client('kms')
-        random_bytes = kms.generate_random(NumberOfBytes=32)['Plaintext']
-        encoded_random_bytes = base64.b64encode(random_bytes).decode()
-        # Save auth key to ssm parameter
-        client_ssm.put_parameter(
-            Name=AUTH_KEY_PARAM_NAME, 
-            Value=encoded_random_bytes, 
-            Type='SecureString'
-        )
-        print(f"Generating new auth key: {AUTH_KEY_PARAM_NAME}")
-    except Exception as ex:
-        print(f"Error occurred while checking/creating auth key: {str(ex)}")
 
 
 def create_table(table_name_prefix, hash_key, range_key=None):
@@ -151,9 +126,6 @@ def load_conf_to_table(stage):
 def create_resources(stage):
     '''Create required AWS resources'''
 
-    # Create auth_key
-    create_auth_key_if_needed()
-
     # Create ddb tables defined in TABLES
     print("Creating Dynamodb table(s):")
     for table_config in TABLES.values():
@@ -180,7 +152,6 @@ def create_resources(stage):
 def cleanup_resources(stage):
     session = get_session()
     client_ddb = session.client('dynamodb')
-    client_ssm = session.client('ssm')
     config_path = os.path.join('.chalice', 'config.json')
 
     with open(config_path) as f:
@@ -204,15 +175,6 @@ def cleanup_resources(stage):
     with open(config_path, 'w') as f:
         json.dump(config, f, indent=4)
         f.write('\n')
-
-    # Delete SSM parameter
-    try:
-        client_ssm.delete_parameter(Name=AUTH_KEY_PARAM_NAME)
-        print(f"- SSM param: {AUTH_KEY_PARAM_NAME} deleted")
-    except client_ssm.exceptions.ParameterNotFound:
-        print(f"SSM parameter {AUTH_KEY_PARAM_NAME} not found.")
-    except Exception as e:
-        print(f"Error deleting SSM parameter: {str(e)}")
 
     print("Resources deleted.  If you haven't done so already, be "
           "sure to run 'chalice delete' to delete your Chalice application.")
