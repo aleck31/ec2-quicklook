@@ -70,7 +70,7 @@ source .venv/bin/activate
 
 3. Install required dependencies:
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-dev.txt  # runtime deps (requirements.txt, packaged into Lambda) plus chalice CLI and pytest
 ```
 
 4. Create required AWS resources:
