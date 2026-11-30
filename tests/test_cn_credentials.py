@@ -5,7 +5,6 @@ import pytest
 from botocore import UNSIGNED
 from botocore.stub import Stubber
 
-import app  # noqa: F401  # load app first, as Lambda does; chalicelib modules import each other through it
 from chalicelib.product import view
 
 CN_ROLE_ARN = 'arn:aws-cn:iam::123456789012:role/ec2-quicklook-describe'

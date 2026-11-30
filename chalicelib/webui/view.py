@@ -6,7 +6,7 @@ from typing import Dict, Any, List
 from chalice.app import Response
 from chalicelib import sdk, file, config
 from chalicelib.utils import build_api_endpoint, optimize_js
-from app import logger, app
+from chalicelib.log import logger
 from . import bp
 
 
@@ -194,7 +194,7 @@ def index() -> Response:
             'instance': instance,
             'volume': volume,
             'apiDocsUrl': apiDocsUrl,
-            'version': app.version['version']
+            'version': bp.current_app.version['version']
         }
 
         return Response(
@@ -239,7 +239,7 @@ def detail() -> Response:
             'region_list': region_list,
             'instance_type': instance_type,
             'apiDocsUrl': apiDocsUrl,
-            'version': app.version['version']
+            'version': bp.current_app.version['version']
         }
 
         return Response(

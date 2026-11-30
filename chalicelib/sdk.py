@@ -8,7 +8,7 @@ from chalicelib.models import (
     EC2ServiceError, PricingServiceError,
     ProductResponse, InstanceProductParams, VolumeProductParams
 )
-from app import logger
+from chalicelib.log import logger
 
 
 # Define EC2 Product Page URLs

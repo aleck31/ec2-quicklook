@@ -1,6 +1,7 @@
 import logging
 from typing import Dict
 from chalice import Chalice
+from chalicelib.log import APP_NAME
 
 
 # Application version
@@ -11,7 +12,7 @@ def get_version_info() -> Dict[str, str]:
     return {'version': APP_VERSION}
 
 # Set application name and version
-app = Chalice(app_name='ec2-quicklook')
+app = Chalice(app_name=APP_NAME)
 app.version = get_version_info()
 
 # Enhanced logging configuration

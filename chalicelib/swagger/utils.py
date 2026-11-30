@@ -3,7 +3,7 @@ import json
 from chalice import Chalice
 from chalicelib.utils import build_api_endpoint, remove_base_path_slash
 from .webui import docs
-from app import logger
+from chalicelib.log import logger
 
 
 def get_swagger_ui(app: Chalice) -> str:

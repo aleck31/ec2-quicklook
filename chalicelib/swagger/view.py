@@ -1,7 +1,7 @@
 from chalice.app import Response
 from chalicelib.file import get_static_file
 from .utils import export_api_to_json, get_swagger_ui
-from app import logger
+from chalicelib.log import logger
 from . import bp
 
 

@@ -11,7 +11,7 @@ from chalicelib.models import (
 )
 from chalice.app import Response, BadRequestError
 from chalicelib.webui.view import list_ec2_regions
-from app import logger
+from chalicelib.log import logger
 from . import bp
 
 

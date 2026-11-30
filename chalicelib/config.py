@@ -2,7 +2,7 @@ import os
 import boto3
 from typing import Dict, Any
 from chalice.app import BadRequestError
-from app import logger
+from chalicelib.log import logger
 
 
 _CONF_DB = None
