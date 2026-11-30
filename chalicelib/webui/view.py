@@ -4,15 +4,12 @@ import boto3
 from datetime import datetime, timedelta
 from typing import Dict, Any, List
 from chalice.app import Response
-from chalicelib import sdk, file, config
+from chalicelib import file, config
+from chalicelib.clients import get_ec2_client, get_pricing_client
 from chalicelib.utils import build_api_endpoint, optimize_js
 from chalicelib.log import logger
 from . import bp
 
-
-
-_EC2_CLIENT = None
-_PRICE_CLIENT = None
 
 
 def get_cache_headers(type: str = 'application/json', max_age: int = 3600) -> Dict[str, str]:
@@ -23,42 +20,6 @@ def get_cache_headers(type: str = 'application/json', max_age: int = 3600) -> Di
         'Cache-Control': f'public, max-age={max_age}',
         'Expires': expires.strftime('%a, %d %b %Y %H:%M:%S GMT')        
     }
-
-
-def get_ec2_client(region: str) -> sdk.EC2Client:
-    """Get or create EC2 client for a region
-    
-    Args:
-        region: AWS region name
-        
-    Returns:
-        EC2Client instance
-    """
-    global _EC2_CLIENT
-    if _EC2_CLIENT is None:
-        logger.debug(f"Initializing EC2 client for region: {region}")
-        _EC2_CLIENT = sdk.EC2Client(
-            boto3.client('ec2', region_name=region)
-        )
-    return _EC2_CLIENT
-
-
-def get_price_client(region: str = 'ap-south-1') -> sdk.PricingClient:
-    """Get or create pricing client for a region
-    
-    Args:
-        region: AWS region name, defaults to ap-south-1
-        
-    Returns:
-        PricingClient instance
-    """
-    global _PRICE_CLIENT
-    if _PRICE_CLIENT is None:
-        logger.debug(f"Initializing pricing client for region: {region}")
-        _PRICE_CLIENT = sdk.PricingClient(
-            boto3.client('pricing', region_name=region)
-        )
-    return _PRICE_CLIENT
 
 
 def render(templ_path: str, context: Dict[str, Any]) -> str:
@@ -127,7 +88,7 @@ def index() -> Response:
             architecture = 'x86_64'
         )
 
-        pclient = get_price_client()
+        pclient = get_pricing_client()
         voltype_list = pclient.get_attribute_values(
             service_code='AmazonEC2',
             attribute_name='volumeApiName'

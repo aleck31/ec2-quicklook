@@ -5,7 +5,7 @@ import pytest
 from botocore import UNSIGNED
 from botocore.stub import Stubber
 
-from chalicelib.product import view
+from chalicelib import clients
 
 CN_ROLE_ARN = 'arn:aws-cn:iam::123456789012:role/ec2-quicklook-describe'
 REAL_CLIENT = boto3.client
@@ -16,8 +16,7 @@ def sts_exchanges(monkeypatch):
     """Stub the token exchange; append (access_key, expires_in) per expected exchange."""
     monkeypatch.setenv('CN_ROLE_ARN', CN_ROLE_ARN)
     monkeypatch.setenv('AWS_REGION', 'ap-southeast-1')
-    monkeypatch.setattr(view, '_EC2_CLIENT', None)
-    monkeypatch.setattr(view, '_EC2_CLIENT_EXPIRATION', None)
+    monkeypatch.setattr(clients, '_EC2_CLIENTS', {})
     exchanges, stubbers = [], []
 
     def fake_client(service, region_name=None, config=None, **kwargs):
@@ -39,7 +38,7 @@ def sts_exchanges(monkeypatch):
         stubbers.append(stubber)
         return client
 
-    monkeypatch.setattr(view.boto3, 'client', fake_client)
+    monkeypatch.setattr(clients.boto3, 'client', fake_client)
     yield exchanges
     assert not exchanges, 'expected exchange did not happen'
     for stubber in stubbers:
@@ -52,13 +51,13 @@ def access_key_of(ec2_client):
 
 def test_cn_client_uses_exchanged_credentials_and_caches_them(sts_exchanges):
     sts_exchanges.append(('ASIAFIRSTEXAMPLE0001', timedelta(hours=1)))
-    client = view.get_ec2_client('cn-north-1')
+    client = clients.get_ec2_client('cn-north-1')
     assert client.region == 'cn-north-1'
     assert access_key_of(client) == 'ASIAFIRSTEXAMPLE0001'
-    assert view.get_ec2_client('cn-north-1') is client
+    assert clients.get_ec2_client('cn-north-1') is client
 
 
 def test_cn_client_rebuilt_before_credentials_expire(sts_exchanges):
     sts_exchanges.extend([('ASIAFIRSTEXAMPLE0001', timedelta(minutes=4)), ('ASIASECONDEXAMPLE001', timedelta(hours=1))])
-    view.get_ec2_client('cn-northwest-1')
-    assert access_key_of(view.get_ec2_client('cn-northwest-1')) == 'ASIASECONDEXAMPLE001'
+    clients.get_ec2_client('cn-northwest-1')
+    assert access_key_of(clients.get_ec2_client('cn-northwest-1')) == 'ASIASECONDEXAMPLE001'

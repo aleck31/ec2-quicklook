@@ -1,12 +1,8 @@
-import boto3
-import os
-from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, Optional
-from botocore import UNSIGNED
-from botocore.config import Config
-from chalicelib.sdk import PricingClient, EC2Client
+from datetime import datetime, timedelta
+from typing import Dict
+from chalicelib.clients import get_ec2_client, get_pricing_client
 from chalicelib.models import (
-    AWSServiceError, EC2ServiceError, PricingServiceError,
+    EC2ServiceError, PricingServiceError,
     InstanceProductParams, VolumeProductParams
 )
 from chalice.app import Response, BadRequestError
@@ -14,14 +10,6 @@ from chalicelib.webui.view import list_ec2_regions
 from chalicelib.log import logger
 from . import bp
 
-
-CN_REGIONS = ('cn-north-1', 'cn-northwest-1')
-CN_STS_AUDIENCE = 'sts.amazonaws.com.cn'
-CN_CREDENTIALS_REFRESH_MARGIN = timedelta(minutes=5)
-
-_PRICING_CLIENT = None
-_EC2_CLIENT = None
-_EC2_CLIENT_EXPIRATION: Optional[datetime] = None
 
 def get_cache_headers(max_age: int = 3600) -> Dict[str, str]:
     """Generate cache control headers with specified max age"""
@@ -31,82 +19,6 @@ def get_cache_headers(max_age: int = 3600) -> Dict[str, str]:
         'Expires': expires.strftime('%a, %d %b %Y %H:%M:%S GMT'),
         'Content-Type': 'application/json'
     }
-
-
-def get_pricing_client(region: str = 'ap-south-1') -> PricingClient:
-    """
-    Get cached pricing client instance form ap-south-1 endpoint
-    """
-    global _PRICING_CLIENT
-    if _PRICING_CLIENT is None:
-        logger.debug(f"Initializing new pricing client for region: {region}")
-        _PRICING_CLIENT = PricingClient(
-            boto3.client('pricing', region_name=region)
-        )
-    return _PRICING_CLIENT
-
-
-def get_cn_credentials(region: str) -> Dict[str, Any]:
-    """Exchange a web identity token from this account for temporary China-region credentials"""
-    try:
-        role_arn = os.environ.get('CN_ROLE_ARN')
-        if not role_arn:
-            raise ValueError("CN_ROLE_ARN environment variable not set")
-
-        # GetWebIdentityToken is not served by the STS global endpoint
-        lab_sts = boto3.client('sts', region_name=os.environ.get('AWS_REGION', 'ap-southeast-1'))
-        token = lab_sts.get_web_identity_token(
-            Audience=[CN_STS_AUDIENCE], SigningAlgorithm='RS256', DurationSeconds=300
-        )['WebIdentityToken']
-
-        # Unsigned: the token is the proof, this function has no aws-cn credentials
-        cn_sts = boto3.client('sts', region_name=region, config=Config(signature_version=UNSIGNED))
-        return cn_sts.assume_role_with_web_identity(
-            RoleArn=role_arn, RoleSessionName='ec2-quicklook',
-            WebIdentityToken=token, DurationSeconds=3600
-        )['Credentials']
-    except Exception as e:
-        logger.error(f"Failed to get China region credentials: {str(e)}")
-        raise AWSServiceError("Failed to access China region credentials", "STS")
-
-
-def is_cached_ec2_client_valid(region: str) -> bool:
-    """Whether the cached client serves this region and its credentials are not about to expire"""
-    if _EC2_CLIENT is None or _EC2_CLIENT.region != region:
-        return False
-    if _EC2_CLIENT_EXPIRATION is None:
-        return True
-    return datetime.now(timezone.utc) < _EC2_CLIENT_EXPIRATION - CN_CREDENTIALS_REFRESH_MARGIN
-
-
-def get_ec2_client(region: str = 'ap-southeast-1') -> EC2Client:
-    """Get cached EC2 client instance"""
-    global _EC2_CLIENT, _EC2_CLIENT_EXPIRATION
-
-    if is_cached_ec2_client_valid(region):
-        logger.debug(f"Using cached EC2 client for region: {region}")
-        return _EC2_CLIENT
-
-    try:
-        logger.debug(f"Initializing new EC2 client for region: {region}")
-        if region in CN_REGIONS:
-            creds = get_cn_credentials(region)
-            boto3_client = boto3.client(
-                'ec2', region_name=region,
-                aws_access_key_id=creds['AccessKeyId'],
-                aws_secret_access_key=creds['SecretAccessKey'],
-                aws_session_token=creds['SessionToken']
-            )
-            expiration = creds['Expiration']
-        else:
-            boto3_client = boto3.client('ec2', region_name=region)
-            expiration = None
-        _EC2_CLIENT = EC2Client(boto3_client)
-        _EC2_CLIENT_EXPIRATION = expiration
-    except Exception as e:
-        logger.error(f"Failed to initialize EC2 client: {str(e)}")
-        raise EC2ServiceError("Failed to initialize EC2 service")
-    return _EC2_CLIENT
 
 
 @bp.route('/product/instance', methods=['GET'], cors=True, authorizer=None)
