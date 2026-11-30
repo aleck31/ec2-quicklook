@@ -25,6 +25,16 @@
         },
         {
             "Effect": "Allow",
+            "Action": "sts:GetWebIdentityToken",
+            "Resource": "*",
+            "Condition": {
+                "ForAllValues:StringEquals": {"sts:IdentityTokenAudience": "sts.amazonaws.com.cn"},
+                "Null": {"sts:IdentityTokenAudience": "false"},
+                "NumericLessThanEquals": {"sts:DurationSeconds": 300}
+            }
+        },
+        {
+            "Effect": "Allow",
             "Action": [
                 "dynamodb:GetItem",
                 "dynamodb:PutItem",

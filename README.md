@@ -136,10 +136,10 @@ You can customize the IAM role policy for your project:
 If you encounter an "AccessDeniedException", ensure that the correct permissions are configured for the Lambda service role. Refer to `example/role_policy.json` to update the Lambda role permissions.
 
 ### AWS China Region
-For AWS China region queries:
-1. Ensure you have an AWS China account
-2. Save the credentials in AWS Secrets Manager
-3. Update the `SECRET_NAME` in `config.json`
+China-region queries use [IAM outbound identity federation](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_outbound_cross_partition.html) instead of access keys: the Lambda role gets a short-lived token from STS (`sts:GetWebIdentityToken`, already in `policy-dev.json`) and exchanges it for temporary credentials of a role in the AWS China account. To set it up:
+1. Enable outbound identity federation in the global account
+2. In the AWS China account, add an OIDC provider for that account's token issuer (client ID `sts.amazonaws.com.cn`) and a role that trusts it, restricted to `sub` = the Lambda role ARN, with `ec2:DescribeInstanceTypes`
+3. Set `CN_ROLE_ARN` in `config.json` to that role's ARN
 
 ### Local Development
 Common issues and solutions:

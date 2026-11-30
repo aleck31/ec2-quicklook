@@ -8,7 +8,7 @@
             "iam_policy_file": "policy-dev.json",
             "environment_variables": {              
                 "APP_TABLE_NAME": "quicklook-app-xxx-xxx",
-                "SECRET_NAME": "your_secret_name",
+                "CN_ROLE_ARN": "arn:aws-cn:iam::123456789012:role/your-china-role",
                 "ENV_LOG_LEVEL": "DEBUG",
                 "OTHER_CONFIG": "prod-value"        
             }  
@@ -19,7 +19,7 @@
             "iam_policy_file": "policy-beta.json",
             "environment_variables": {              
                 "APP_TABLE_NAME": "quicklook-app-xxx-xxx",
-                "SECRET_NAME": "your_secret_name",
+                "CN_ROLE_ARN": "arn:aws-cn:iam::123456789012:role/your-china-role",
                 "ENV_LOG_LEVEL": "INFO"     
             }  
         },
