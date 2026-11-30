@@ -143,9 +143,9 @@ def get_param_list(res: str) -> Response:
                 eclient = get_ec2_client(query.get('region'))
                 
                 match res:
-                    case 'family':  # /instance/family?region=xx&arch=xx&category=xx
+                    case 'family':  # /instance/family?region=xx[&arch=xx&category=xx]
                         resp = eclient.list_instance_family(
-                            architecture=query['arch']
+                            architecture=query.get('arch')
                         )
                         # Filter by category if provided
                         if query.get('category'):

@@ -2,7 +2,7 @@ import ast
 import time
 from functools import lru_cache, wraps
 import boto3
-from typing import Dict, List, Any, Callable, TypeVar, cast
+from typing import Dict, List, Any, Callable, Optional, TypeVar, cast
 from chalicelib.catalog import load_instance_types
 from chalicelib.config import load_config
 from chalicelib.models import (
@@ -85,24 +85,38 @@ class EC2Client:
             logger.error(f"Failed to load instance categories: {str(ex)}")
             raise EC2ServiceError(f"Failed to load instance categories: {str(ex)}")
 
-    @timed_lru_cache(seconds=86400, maxsize=128)  # Cache for 24 hours since families rarely change
-    def list_instance_family(self, architecture: str) -> List[Dict[str, Any]]:
-        """List EC2 instance families"""
+    def list_instance_family(self, architecture: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Regional snapshot families with optional architecture filtering and config metadata"""
         try:
-            logger.debug(f"Cache info before: {self.list_instance_family.cache_info()}")
-            instance_list = load_config('instance')
-            
-            family_list = []            
-            for family in instance_list:
-                for instance in family['family']:
-                    if instance['architecture'] == architecture:
-                        family_list.append({
-                            'category': family['category'],
-                            'name': instance['name'],
-                            'note': instance['note'],
-                            'architecture': instance['architecture']
-                        })
+            metadata = {
+                instance['name']: {
+                    'category': category['category'],
+                    'note': instance['note'],
+                    'retired': bool(instance.get('retired', False))
+                }
+                for category in load_config('instance')
+                for instance in category['family']
+            }
+            families = {}
+            for instance_type, detail in load_instance_types(self.region).items():
+                name = instance_type.split('.')[0]
+                processor = detail.get('ProcessorInfo', {})
+                architectures = processor.get('SupportedArchitectures', [])
+                vendor = processor.get('Manufacturer', '')
+                if name.startswith('mac') or vendor == 'Apple' or not architectures:
+                    continue
+                if architecture is not None and architecture not in architectures:
+                    continue
+                if name not in families:
+                    families[name] = {
+                        **metadata.get(name, {'category': 'other', 'note': '', 'retired': False}),
+                        'name': name,
+                        'architecture': architectures[0],
+                        'vendor': vendor,
+                        'currentGeneration': bool(detail.get('CurrentGeneration'))
+                    }
 
+            family_list = [families[name] for name in sorted(families)]
             logger.debug(f"Filtered family list for {architecture}: {len(family_list)}")
             return family_list
         except Exception as ex:

@@ -1,6 +1,6 @@
 {
     "name": "instance",
-    "version": "2024.12",
+    "version": "2026.11",
     "url": "https://aws.amazon.com/ec2/instance-types",
     "description": "Amazon EC2 instance types and family",
     "config": [
@@ -12,7 +12,8 @@
                 {
                     "name": "m4",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Intel",
+                    "retired": true
                 },
                 {
                     "name": "m5",
@@ -82,7 +83,8 @@
                 {
                     "name": "a1",
                     "architecture": "arm64",
-                    "note": "Graviton"
+                    "note": "Graviton",
+                    "retired": true
                 },
                 {
                     "name": "m6g",
@@ -108,6 +110,109 @@
                     "name": "m8g",
                     "architecture": "arm64",
                     "note": "Graviton4"
+                },
+                {
+                    "name": "m1",
+                    "architecture": "x86_64",
+                    "note": "Intel / HDD",
+                    "retired": true
+                },
+                {
+                    "name": "m2",
+                    "architecture": "x86_64",
+                    "note": "Intel / HDD",
+                    "retired": true
+                },
+                {
+                    "name": "m3",
+                    "architecture": "x86_64",
+                    "note": "Intel / SSD",
+                    "retired": true
+                },
+                {
+                    "name": "m5dn",
+                    "architecture": "x86_64",
+                    "note": "Intel / NVMe SSD"
+                },
+                {
+                    "name": "m6idn",
+                    "architecture": "x86_64",
+                    "note": "Intel / NVMe SSD"
+                },
+                {
+                    "name": "m8a",
+                    "architecture": "x86_64",
+                    "note": "AMD"
+                },
+                {
+                    "name": "m8azn",
+                    "architecture": "x86_64",
+                    "note": "AMD"
+                },
+                {
+                    "name": "m8gb",
+                    "architecture": "arm64",
+                    "note": "Graviton"
+                },
+                {
+                    "name": "m8gd",
+                    "architecture": "arm64",
+                    "note": "Graviton / NVMe SSD"
+                },
+                {
+                    "name": "m8gn",
+                    "architecture": "arm64",
+                    "note": "Graviton"
+                },
+                {
+                    "name": "m8i",
+                    "architecture": "x86_64",
+                    "note": "Intel"
+                },
+                {
+                    "name": "m8i-flex",
+                    "architecture": "x86_64",
+                    "note": "Intel"
+                },
+                {
+                    "name": "m8ib",
+                    "architecture": "x86_64",
+                    "note": "Intel"
+                },
+                {
+                    "name": "m8id",
+                    "architecture": "x86_64",
+                    "note": "Intel / NVMe SSD"
+                },
+                {
+                    "name": "m8idb",
+                    "architecture": "x86_64",
+                    "note": "Intel / NVMe SSD"
+                },
+                {
+                    "name": "m8idn",
+                    "architecture": "x86_64",
+                    "note": "Intel / NVMe SSD"
+                },
+                {
+                    "name": "m8in",
+                    "architecture": "x86_64",
+                    "note": "Intel"
+                },
+                {
+                    "name": "m8ine",
+                    "architecture": "x86_64",
+                    "note": "Intel"
+                },
+                {
+                    "name": "m9g",
+                    "architecture": "arm64",
+                    "note": "Graviton"
+                },
+                {
+                    "name": "m9gd",
+                    "architecture": "arm64",
+                    "note": "Graviton / NVMe SSD"
                 }
             ]
         },
@@ -119,7 +224,8 @@
                 {
                     "name": "c4",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Intel",
+                    "retired": true
                 },
                 {
                     "name": "c5",
@@ -210,6 +316,83 @@
                     "name": "c8g",
                     "architecture": "arm64",
                     "note": "Graviton4"
+                },
+                {
+                    "name": "c1",
+                    "architecture": "i386",
+                    "note": "Intel / HDD",
+                    "retired": true
+                },
+                {
+                    "name": "c3",
+                    "architecture": "x86_64",
+                    "note": "Intel / SSD",
+                    "retired": true
+                },
+                {
+                    "name": "c7i-flex",
+                    "architecture": "x86_64",
+                    "note": "Intel"
+                },
+                {
+                    "name": "c8a",
+                    "architecture": "x86_64",
+                    "note": "AMD"
+                },
+                {
+                    "name": "c8gb",
+                    "architecture": "arm64",
+                    "note": "Graviton"
+                },
+                {
+                    "name": "c8gd",
+                    "architecture": "arm64",
+                    "note": "Graviton / NVMe SSD"
+                },
+                {
+                    "name": "c8gn",
+                    "architecture": "arm64",
+                    "note": "Graviton"
+                },
+                {
+                    "name": "c8i",
+                    "architecture": "x86_64",
+                    "note": "Intel"
+                },
+                {
+                    "name": "c8i-flex",
+                    "architecture": "x86_64",
+                    "note": "Intel"
+                },
+                {
+                    "name": "c8ib",
+                    "architecture": "x86_64",
+                    "note": "Intel"
+                },
+                {
+                    "name": "c8id",
+                    "architecture": "x86_64",
+                    "note": "Intel / NVMe SSD"
+                },
+                {
+                    "name": "c8in",
+                    "architecture": "x86_64",
+                    "note": "Intel"
+                },
+                {
+                    "name": "c8ine",
+                    "architecture": "x86_64",
+                    "note": "Intel"
+                },
+                {
+                    "name": "c9g",
+                    "architecture": "arm64",
+                    "note": "Graviton"
+                },
+                {
+                    "name": "c9gd",
+                    "architecture": "arm64",
+                    "note": "Graviton / NVMe SSD"
                 }
             ]
         },
@@ -221,7 +404,8 @@
                 {
                     "name": "r4",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Intel",
+                    "retired": true
                 },
                 {
                     "name": "r5",
@@ -362,6 +546,132 @@
                     "name": "x8g",
                     "architecture": "arm64",
                     "note": "ARM"
+                },
+                {
+                    "name": "r3",
+                    "architecture": "x86_64",
+                    "note": "Intel / SSD",
+                    "retired": true
+                },
+                {
+                    "name": "r6idn",
+                    "architecture": "x86_64",
+                    "note": "Intel / NVMe SSD"
+                },
+                {
+                    "name": "r8a",
+                    "architecture": "x86_64",
+                    "note": "AMD"
+                },
+                {
+                    "name": "r8gb",
+                    "architecture": "arm64",
+                    "note": "Graviton"
+                },
+                {
+                    "name": "r8gd",
+                    "architecture": "arm64",
+                    "note": "Graviton / NVMe SSD"
+                },
+                {
+                    "name": "r8gn",
+                    "architecture": "arm64",
+                    "note": "Graviton"
+                },
+                {
+                    "name": "r8i",
+                    "architecture": "x86_64",
+                    "note": "Intel"
+                },
+                {
+                    "name": "r8i-flex",
+                    "architecture": "x86_64",
+                    "note": "Intel"
+                },
+                {
+                    "name": "r8ib",
+                    "architecture": "x86_64",
+                    "note": "Intel"
+                },
+                {
+                    "name": "r8id",
+                    "architecture": "x86_64",
+                    "note": "Intel / NVMe SSD"
+                },
+                {
+                    "name": "r8idb",
+                    "architecture": "x86_64",
+                    "note": "Intel / NVMe SSD"
+                },
+                {
+                    "name": "r8idn",
+                    "architecture": "x86_64",
+                    "note": "Intel / NVMe SSD"
+                },
+                {
+                    "name": "r8in",
+                    "architecture": "x86_64",
+                    "note": "Intel"
+                },
+                {
+                    "name": "r9g",
+                    "architecture": "arm64",
+                    "note": "Graviton"
+                },
+                {
+                    "name": "r9gd",
+                    "architecture": "arm64",
+                    "note": "Graviton / NVMe SSD"
+                },
+                {
+                    "name": "u-3tb1",
+                    "architecture": "x86_64",
+                    "note": "Intel / High memory"
+                },
+                {
+                    "name": "u-6tb1",
+                    "architecture": "x86_64",
+                    "note": "Intel / High memory"
+                },
+                {
+                    "name": "u7i-12tb",
+                    "architecture": "x86_64",
+                    "note": "Intel / High memory"
+                },
+                {
+                    "name": "u7i-6tb",
+                    "architecture": "x86_64",
+                    "note": "Intel / High memory"
+                },
+                {
+                    "name": "u7i-8tb",
+                    "architecture": "x86_64",
+                    "note": "Intel / High memory"
+                },
+                {
+                    "name": "u7in-16tb",
+                    "architecture": "x86_64",
+                    "note": "Intel / High memory"
+                },
+                {
+                    "name": "u7in-24tb",
+                    "architecture": "x86_64",
+                    "note": "Intel / High memory"
+                },
+                {
+                    "name": "u7in-32tb",
+                    "architecture": "x86_64",
+                    "note": "Intel / High memory"
+                },
+                {
+                    "name": "x8aedz",
+                    "architecture": "x86_64",
+                    "note": "AMD / NVMe SSD"
+                },
+                {
+                    "name": "x8i",
+                    "architecture": "x86_64",
+                    "note": "Intel"
                 }
             ]
         },
@@ -389,6 +699,22 @@
                     "name": "t4g",
                     "architecture": "arm64",
                     "note": "ARM"
+                },
+                {
+                    "name": "t1",
+                    "architecture": "i386",
+                    "note": "Intel",
+                    "retired": true
+                },
+                {
+                    "name": "t8i",
+                    "architecture": "x86_64",
+                    "note": "Intel"
+                },
+                {
+                    "name": "t9g",
+                    "architecture": "arm64",
+                    "note": "Graviton"
                 }
             ]
         },
@@ -400,12 +726,14 @@
                 {
                     "name": "g3",
                     "architecture": "x86_64",
-                    "note": "GPU-M60"
+                    "note": "GPU-M60",
+                    "retired": true
                 },
                 {
                     "name": "g3s",
                     "architecture": "x86_64",
-                    "note": "GPU-M60"
+                    "note": "GPU-M60",
+                    "retired": true
                 },
                 {
                     "name": "g4dn",
@@ -450,7 +778,8 @@
                 {
                     "name": "p3dn",
                     "architecture": "x86_64",
-                    "note": "GPU-V100 32G"
+                    "note": "GPU-V100 32G",
+                    "retired": true
                 },
                 {
                     "name": "p4d",
@@ -531,6 +860,36 @@
                     "name": "vt1",
                     "architecture": "x86_64",
                     "note": "Xilinx U30"
+                },
+                {
+                    "name": "g6f",
+                    "architecture": "x86_64",
+                    "note": "GPU-L4 (fractional)"
+                },
+                {
+                    "name": "g7",
+                    "architecture": "x86_64",
+                    "note": "GPU-RTX PRO 4500 32G"
+                },
+                {
+                    "name": "g7e",
+                    "architecture": "x86_64",
+                    "note": "GPU-RTX PRO Server 6000 96G"
+                },
+                {
+                    "name": "gr6f",
+                    "architecture": "x86_64",
+                    "note": "GPU-L4 (fractional)"
+                },
+                {
+                    "name": "p6-b200",
+                    "architecture": "x86_64",
+                    "note": "GPU-B200"
+                },
+                {
+                    "name": "p6-b300",
+                    "architecture": "x86_64",
+                    "note": "GPU-B300"
                 }
             ]
         },
@@ -598,6 +957,22 @@
                     "name": "i8g",
                     "architecture": "arm64",
                     "note": "Nitro SSD 3"
+                },
+                {
+                    "name": "i2",
+                    "architecture": "x86_64",
+                    "note": "SSD",
+                    "retired": true
+                },
+                {
+                    "name": "i7i",
+                    "architecture": "x86_64",
+                    "note": "NVMe SSD"
+                },
+                {
+                    "name": "i8ge",
+                    "architecture": "arm64",
+                    "note": "NVMe SSD"
                 }
             ]
         },
@@ -625,9 +1000,13 @@
                     "name": "hpc7g",
                     "architecture": "arm64",
                     "note": "EFA 200G"
+                },
+                {
+                    "name": "hpc8a",
+                    "architecture": "x86_64",
+                    "note": "AMD"
                 }
             ]
         }
-    
     ]
 }
