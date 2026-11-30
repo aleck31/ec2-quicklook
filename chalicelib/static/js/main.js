@@ -213,8 +213,8 @@ new Vue({
 
       // Find available default family based on architecture
       const archDefaults = this.form.arch === 'arm64' ? 
-        ['m7g', 'm8g', 'm7g'] : // ARM defaults
-        ['m6i', 'm7i', 'm5']; // x86 defaults
+        ['m7g', 'm8g'] : // ARM defaults
+        ['m7i', 'm8i', 'm6i']; // x86 defaults
       
       // Try each default family in order
       let selectedFamily = null;
@@ -258,7 +258,7 @@ new Vue({
         if (response.data && response.data.length > 0) {
           this.typeOptions = response.data.map(item => ({
             value: item.instanceType,
-            text: item.instanceType
+            text: item.currentGeneration === false ? `${item.instanceType} (previous generation)` : item.instanceType
           }));
           // Sort instance types by size
           this.typeOptions.sort((a, b) => {

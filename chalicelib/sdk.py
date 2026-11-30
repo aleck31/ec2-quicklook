@@ -110,12 +110,11 @@ class EC2Client:
             raise EC2ServiceError(f"Failed to load instance families: {str(ex)}")
 
     def get_instance_sizes(self, architecture: str, instance_type: str) -> List[Dict[str, str]]:
-        """Current-generation sizes for an architecture, optionally limited to one family ('all' for every family)"""
+        """Sizes for an architecture, optionally limited to one family ('all' for every family)"""
         sizes = [
-            {'instanceType': name, 'instanceFamily': name.split('.')[0]}
+            {'instanceType': name, 'instanceFamily': name.split('.')[0], 'currentGeneration': bool(detail.get('CurrentGeneration'))}
             for name, detail in load_instance_types(self.region).items()
-            if detail.get('CurrentGeneration')
-            and architecture in detail['ProcessorInfo']['SupportedArchitectures']
+            if architecture in detail['ProcessorInfo']['SupportedArchitectures']
             and instance_type in ('all', name.split('.')[0])
         ]
         return sorted(sizes, key=lambda x: x['instanceType'])
