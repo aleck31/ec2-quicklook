@@ -1,370 +1,83 @@
 {% extends "base.html" %}
-
-{% block title %} - home{% endblock %}
-{% block head %} {{ super() }} {% endblock %}
-
+{% block title %} - prices{% endblock %}
 {% block content %}
-<div id="app" v-cloak>
-  <b-form @submit.prevent="onSubmit" class="needs-validation" :validated="validated">
-    <!-- Search conditions -->
-    <b-card no-body class="mb-4">
-      <b-card-header class="bg-light d-flex justify-content-between align-items-center">
-        <h5 class="mb-0">Search Parameters</h5>
-        <b-button variant="success" class="px-4" @click="quickLook" :disabled="isButtonDisabled">
-          <b-spinner small v-if="loading"></b-spinner>
-          <i class="fas fa-search"></i> QuickLook
-        </b-button>
-      </b-card-header>
-      <b-card-body>
-        <div class="row">
-          <div class="col-md-4 mb-2">
-            <b-form-group label="Region" label-for="region">
-              <b-form-select
-                id="region"
-                v-model="form.region"
-                :options="regionOptions"
-                required
-              ></b-form-select>
-            </b-form-group>
-          </div>
-          <div class="col-md-3 mb-2">
-            <b-form-group label="Architecture" label-for="arch">
-              <b-form-select
-                id="arch"
-                v-model="form.arch"
-                :options="[
-                  { value: 'x86_64', text: 'x86_64' },
-                  { value: 'arm64', text: 'arm64' }
-                ]"
-                required
-              ></b-form-select>
-            </b-form-group>
-          </div>
-          <div class="col-md-5 mb-2">
-            <b-form-group label="Operating System" label-for="operation">
-              <b-form-select
-                id="operation"
-                v-model="form.operation"
-                :options="operationOptions"
-                required
-              ></b-form-select>
-            </b-form-group>
-          </div>
+<div id="app" v-cloak data-region="{{ region | e }}">
+  <h1 class="visually-hidden">EC2 prices and comparison</h1>
+  <div class="page-links"><a href="#comparison">Comparison ([[ comparison.length ]]/8)</a></div>
+  <div class="workspace">
+    <section class="panel config" aria-labelledby="config-title">
+      <h2 id="config-title">Configuration</h2>
+      <p v-if="metadataLoading" role="status">Loading configuration options…</p>
+      <div v-if="metadataError" class="alert error" role="alert"><p>Could not load [[ metadataError ]]. Your other selections are kept.</p><button type="button" @click="loadMetadata">Retry options</button></div>
+      <form @submit.prevent="getPrice" ref="form">
+        <label for="region">Region</label>
+        <select id="region" v-model="form.region" :disabled="!regions.length" @change="loadFamilies" required><option v-for="region in regions" :key="region.code" :value="region.code">[[ regionLabel(region.code) ]]</option></select>
+        <label for="category">Category</label>
+        <select id="category" v-model="form.category" @change="changeCategory" :disabled="familyLoading || !categoryOptions.length" required><option v-for="category in categoryOptions" :key="category.category" :value="category.category">[[ categoryLabel(category) ]]</option></select>
+        <div class="field-label"><label for="family">Family</label><p class="help">Architecture: <output id="architecture" for="family" aria-label="Architecture">[[ form.arch || '—' ]]</output></p></div>
+        <select id="family" v-model="form.family" @change="loadSizes" :disabled="familyLoading || !categoryFamilies.length" required aria-describedby="family-status"><option value="" disabled>Choose a family</option><optgroup v-for="group in familyGroups" :key="group.name" :label="group.name"><option v-for="family in group.families" :key="family.name" :value="family.name" :class="{'recommended-option': family.currentGeneration, 'legacy-option': family.retired}">[[ familyLabel(family) ]]</option></optgroup></select>
+        <p v-show="familyLoading" id="family-status" class="help" role="status">Loading instance families…</p>
+        <div v-if="catalogError" class="alert error" role="alert"><p>Could not load instance families for [[ form.region ]].</p><button type="button" @click="loadFamilies">Retry instance options</button></div>
+        <p v-else-if="!familyLoading && catalogReady && !categoryFamilies.length" class="alert" role="status">No families returned for this category in [[ form.region ]]. Choose another category or region.</p>
+        <label for="size">Instance size</label>
+        <select id="size" v-model="form.size" :disabled="sizesLoading || !sizes.length" required aria-describedby="size-status"><option value="" disabled>Choose a size</option><option v-for="size in sizes" :key="size.instanceType" :value="size.instanceType">[[ size.instanceType ]]</option></select>
+        <p v-show="sizesLoading" id="size-status" class="help" role="status">Loading sizes for [[ form.family ]]…</p>
+        <div v-if="sizesError" class="alert error" role="alert"><p>Could not load sizes for [[ form.family ]] in [[ form.region ]].</p><button type="button" @click="loadSizes">Retry sizes</button></div>
+        <p v-else-if="catalogReady && !catalogError && !catalogLoading && form.family && !sizes.length" class="alert" role="status">No sizes returned for [[ form.family ]] in [[ form.region ]]. Choose another family or region.</p>
+        <label for="operation">Operating system</label>
+        <select id="operation" v-model="form.operation" :disabled="!operations.length" required><option v-for="operation in operations" :key="operation.operation" :value="operation.operation">[[ operation.platform ]]</option></select>
+        <fieldset><legend>EBS volume</legend><div class="fields">
+          <div><label for="voltype">Volume type</label><select id="voltype" v-model="form.voltype" :disabled="!voltypes.length" required><option v-for="type in voltypes" :key="type">[[ type ]]</option></select></div>
+          <div><label for="volsize">Size (GiB)</label><input id="volsize" v-model.number="form.volsize" type="number" min="1" step="1" required></div>
+        </div></fieldset>
+        <button class="primary getprice" type="submit" :disabled="!canRequest">[[ pricing ? 'Getting price…' : 'Get price' ]]</button>
+        <p class="help">On-demand · shared tenancy · 730 hours/month</p>
+      </form>
+    </section>
+    <section class="panel quote" id="estimate" aria-labelledby="quote-title" :aria-busy="pricing">
+      <h2 id="quote-title" tabindex="-1" ref="quoteTitle">Monthly estimate</h2>
+      <div v-if="pricing" role="status"><p>Getting EC2 and EBS prices…</p><div class="loading-line large"></div><div class="loading-line"></div><button type="button" @click="cancelPrice(true)">Cancel</button></div>
+      <template v-if="quote && !pricing">
+        <div v-if="stale" class="alert" role="status"><strong>Configuration changed</strong><p>This estimate is for the configuration below. Get price to update it.</p></div>
+        <p class="tag" v-if="!stale && complete">Estimate ready</p>
+        <h3 class="quote-id">[[ quote.config.size ]]</h3>
+        <p class="context">[[ regionLabel(quote.config.region) ]]<br>[[ operationLabel(quote.config.operation) ]] · [[ quote.config.arch ]] · Shared tenancy</p>
+        <p class="price">[[ total === null ? 'Total unavailable' : money({currency: quote.instance.listPrice.pricePerUnit.currency, value: total}) ]] <small v-if="total !== null">/ month</small></p>
+        <dl class="breakdown">
+          <div><dt>EC2 · 730 hours</dt><dd>[[ productMoney(quote.instance) ]]</dd></div>
+          <div><dt>EBS · [[ quote.config.voltype ]] · [[ quote.config.volsize ]] GiB</dt><dd>[[ productMoney(quote.volume) ]]</dd></div>
+        </dl>
+        <div v-if="quote.instanceError" class="alert error" role="alert"><p>[[ quote.instanceError ]]</p><button type="button" @click="retryComponent('instance')" :disabled="pricing || stale">Retry EC2 price</button></div>
+        <div v-if="quote.volumeError" class="alert error" role="alert"><p>[[ quote.volumeError ]]</p><button type="button" @click="retryComponent('volume')" :disabled="pricing || stale">Retry EBS price</button></div>
+        <p v-if="complete && total === null" class="alert error" role="alert">EC2 and EBS currencies differ. A combined total is unavailable.</p>
+        <div v-if="quote.instance" class="specs">
+          <div><strong>[[ quote.instance.hardwareSpecs.vcpu ]] vCPUs</strong><span>[[ quote.instance.hardwareSpecs.clockSpeed ]]</span></div>
+          <div><strong>[[ quote.instance.hardwareSpecs.memory ]]</strong><span>Memory</span></div>
+          <div><strong>[[ quote.instance.hardwareSpecs.networkPerformance ]]</strong><span>Network</span></div>
+          <div><strong>[[ quote.instance.instanceStorage.description ]]</strong><span>Instance storage</span></div>
         </div>
-
-        <div class="row">
-          <div class="col-md-4 mb-2">
-            <b-form-group
-              label="Instance Family"
-              label-for="family"
-              :state="familyState"
-              :invalid-feedback="familyFeedback"
-            >
-              <b-input-group>
-                <b-form-select
-                  id="family"
-                  v-model="form.family"
-                  :options="groupedFamilyOptions"
-                  :state="familyState"
-                  required
-                ></b-form-select>
-                <b-input-group-append v-if="familyLoading">
-                  <b-input-group-text>
-                    <b-spinner small></b-spinner>
-                  </b-input-group-text>
-                </b-input-group-append>
-              </b-input-group>
-            </b-form-group>
-          </div>
-          <div class="col-md-3 mb-2">
-            <b-form-group label="Instance Size" label-for="sizes">
-              <b-input-group>
-                <b-form-select
-                  id="sizes"
-                  v-model="form.size"
-                  :options="typeOptions"
-                  required
-                >
-                  <template #first>
-                    <b-form-select-option value="" disabled>Choose...</b-form-select-option>
-                  </template>
-                </b-form-select>
-                <b-input-group-append v-if="sizesLoading">
-                  <b-input-group-text>
-                    <b-spinner small></b-spinner>
-                  </b-input-group-text>
-                </b-input-group-append>
-              </b-input-group>
-            </b-form-group>
-          </div>
-          <div class="col-md-2 mb-2">
-            <b-form-group label="Volume Type" label-for="voltypes">
-              <b-form-select
-                id="voltypes"
-                v-model="form.voltype"
-                :options="voltypeOptions"
-                required
-              ></b-form-select>
-            </b-form-group>
-          </div>
-          <div class="col-md-3 mb-2">
-            <b-form-group label="Disk Size (GiB)" label-for="volsize">
-              <b-input-group>
-                <b-form-input
-                  id="volsize"
-                  v-model="form.volsize"
-                  type="number"
-                  min="1"
-                  required
-                ></b-form-input>
-                <b-input-group-append>
-                  <b-button variant="outline-secondary" @click="form.volsize--">
-                    <i class="fas fa-minus"></i>
-                  </b-button>
-                  <b-button variant="outline-secondary" @click="form.volsize++">
-                    <i class="fas fa-plus"></i>
-                  </b-button>
-                </b-input-group-append>
-              </b-input-group>
-            </b-form-group>
-          </div>
-        </div>
-        
-      </b-card-body>
-    </b-card>
-  </b-form>
-
-  <!-- Instance comparison section -->
-  <div v-if="comparisonItems.length > 0" class="mb-4">
-    <b-card no-body>
-      <b-card-header class="bg-info text-white">
-        <h5 class="mb-0">Instance Comparison</h5>
-      </b-card-header>
-      <b-card-body class="p-0">
-        <b-table 
-          :items="comparisonItems" 
-          :fields="comparisonFields"
-          striped 
-          responsive
-          small
-        >
-          <template #cell(actions)="row">
-            <b-button size="sm" variant="outline-danger" @click="removeFromComparison(row.index)" title="Remove from comparison">
-              <i class="fas fa-times"></i>
-            </b-button>
-          </template>
-        </b-table>
-      </b-card-body>
-      <b-card-footer class="text-right bg-light">
-        <b-button variant="outline-danger" size="sm" @click="comparisonItems = []">
-          <i class="fas fa-trash"></i> Clear All
-        </b-button>
-      </b-card-footer>
-    </b-card>
+        <p v-if="quote.instance" class="help">EC2 price effective [[ effectiveDate(quote.instance) ]]</p>
+        <p v-if="quote.volume" class="help">EBS price effective [[ effectiveDate(quote.volume) ]]</p>
+        <div class="actions"><button type="button" class="primary" @click="addComparison" :disabled="!canAdd">Add to comparison</button><a class="buttonlink" :href="detailUrl(quote.config)" @click="openDetail">View specifications</a></div>
+        <p v-if="comparison.length >= 8" class="help">Comparison is full (8/8). Remove a configuration to add another.</p>
+      </template>
+      <div v-if="!quote && !pricing" class="empty"><h3>Choose a configuration, then get its price</h3><p>The estimate shows EC2 and EBS separately, in the region’s billing currency.</p><p>No price requested.</p></div>
+    </section>
   </div>
-
-  <!-- Price detail -->
-  <div class="row" v-if="instance">
-    <div class="col-lg-4 col-md-6 mb-3">
-      <b-card no-body class="h-100 instance-price-card">
-        <b-card-header>
-          <h5 class="my-0 font-weight-normal">Instance</h5>
-        </b-card-header>
-        <b-card-body>
-          <h2 class="card-title pricing-card-title">
-            <span v-if="instance">
-              [[ instance.listPrice.pricePerUnit.currency ]] [[ instance.listPrice.pricePerUnit.value.toFixed(2) ]]
-              <small class="text-muted">/ [[ instance.listPrice.unit ]]</small>
-              <span v-if="priceChange" :class="['price-change-indicator', priceChange > 0 ? 'up' : 'down']">
-                <i :class="priceChange > 0 ? 'fas fa-arrow-up' : 'fas fa-arrow-down'"></i>
-                [[ Math.round(Math.abs(priceChange)) ]]%
-              </span>
-            </span>
-            <span v-else>
-              USD 0.00
-              <small class="text-muted">/ Hour</small>
-            </span>
-          </h2>
-          <ul class="list-unstyled mt-3 mb-1">
-            <small>effective since: <span v-if="instance">[[ instance.listPrice.effectiveDate ]]</span><span v-else>-</span></small>
-            <hr class="my-2">
-            <li v-if="instance">[[ instance.productMeta.instanceFamily ]]</li>
-            <li v-else>Not selected</li>
-            <li>tenancy: <span v-if="instance">[[ instance.productMeta.tenancy ]]</span><span v-else>Shared</span></li>
-            <li>location: <span v-if="instance">[[ instance.productMeta.location ]]</span><span v-else>[[ form.region ]]</span></li>
-            <li><a :href="instance ? instance.productMeta.introduceUrl : '#'" target="_blank">Learn more »</a></li>
-          </ul>
-        </b-card-body>
-      </b-card>
-    </div>
-    <div class="col-lg-4 col-md-6 mb-3" v-if="volume">
-      <b-card no-body class="h-100 volume-price-card">
-        <b-card-header>
-          <h5 class="my-0 font-weight-normal">Volume</h5>
-        </b-card-header>
-        <b-card-body>
-          <h2 class="card-title pricing-card-title">
-            <span v-if="volume">
-              [[ volume.listPrice.pricePerUnit.currency ]] [[ volume.listPrice.pricePerUnit.value.toFixed(2) ]]
-              <small class="text-muted">/ [[ volume.listPrice.unit ]]</small>
-            </span>
-            <span v-else>
-              USD 0.00
-              <small class="text-muted">/ GB-Month</small>
-            </span>
-          </h2>
-          <ul class="list-unstyled mt-3 mb-1">
-            <small>effective since: <span v-if="volume">[[ volume.listPrice.effectiveDate ]]</span><span v-else>-</span></small>
-            <hr class="my-2">
-            <li v-if="volume">[[ volume.productMeta.volumeType ]]</li>
-            <li v-else>Not selected</li>
-            <li>usage type: <span v-if="volume">[[ volume.productMeta.usagetype ]]</span><span v-else>-</span></li>
-            <li>storage media: <span v-if="volume">[[ volume.productMeta.storageMedia ]]</span><span v-else>-</span></li>
-            <li><a :href="volume ? volume.productMeta.introduceUrl : '#'" target="_blank">Learn more »</a></li>
-          </ul>
-        </b-card-body>
-      </b-card>
-    </div>
-    <div class="col-auto ml-auto">
-      <b-button
-        variant="info"
-        @click="addToComparison"
-        :disabled="!canCompare"
-        class="px-4"
-      >
-        <i class="fas fa-plus"></i> Add to comparison
-      </b-button>
-    </div>
-  </div>
-
-  <!-- Instance detail -->
-  <div class="row" v-if="instance">
-    <div class="col-lg-4 col-md-6 mb-3">
-      <b-card no-body class="h-100">
-        <b-card-header class="bg-dark text-white">
-          <h5 class="mb-0">
-            <b-button v-b-toggle.hardware-collapse block variant="link" class="text-white">
-              Hardware
-              <i class="fas fa-chevron-down float-right"></i>
-            </b-button>
-          </h5>
-        </b-card-header>
-        <b-collapse id="hardware-collapse" visible>
-          <b-table
-            :items="hardwareItems"
-            :fields="['key', 'value']"
-            striped
-            small
-          ></b-table>
-        </b-collapse>
-      </b-card>
-    </div>
-
-    <div class="col-lg-4 col-md-6 mb-3">
-      <b-card no-body class="h-100">
-        <b-card-header class="bg-dark text-white">
-          <h5 class="mb-0">
-            <b-button v-b-toggle.software-collapse block variant="link" class="text-white">
-              Software
-              <i class="fas fa-chevron-down float-right"></i>
-            </b-button>
-          </h5>
-        </b-card-header>
-        <b-collapse id="software-collapse" visible>
-          <b-table
-            :items="softwareItems"
-            :fields="['key', 'value']"
-            striped
-            small
-          ></b-table>
-        </b-collapse>
-      </b-card>
-    </div>
-    
-    <div class="col-lg-4 col-md-6 mb-3">
-      <b-card no-body class="h-100">
-        <b-card-header class="bg-dark text-white">
-          <h5 class="mb-0">
-            <b-button v-b-toggle.features-collapse block variant="link" class="text-white">
-              Features
-              <i class="fas fa-chevron-down float-right"></i>
-            </b-button>
-          </h5>
-        </b-card-header>
-        <b-collapse id="features-collapse" visible>
-          <b-table
-            :items="featureItems"
-            :fields="['key', 'value']"
-            striped
-            small
-          ></b-table>
-        </b-collapse>
-      </b-card>
-    </div>
-  </div>
-  <!-- Volume detail -->
-  <div class="row" v-if="instance && volume">
-    <div class="col-lg-4 col-md-6 mb-3">
-      <b-card no-body class="h-100">
-        <b-card-header class="bg-dark text-white">
-          <h5 class="mb-0">
-            <b-button v-b-toggle.storage-collapse block variant="link" class="text-white">
-              Instance Storage
-              <i class="fas fa-chevron-down float-right"></i>
-            </b-button>
-          </h5>
-        </b-card-header>
-        <b-collapse id="storage-collapse" visible>
-          <b-table
-            :items="storageItems"
-            :fields="['key', 'value']"
-            striped
-            small
-          ></b-table>
-        </b-collapse>
-      </b-card>
-    </div>
-
-    <div class="col-lg-4 col-md-6 mb-3">
-      <b-card no-body class="h-100">
-        <b-card-header class="bg-dark text-white">
-          <h5 class="mb-0">
-            <b-button v-b-toggle.volume-collapse block variant="link" class="text-white">
-              EBS Volume
-              <i class="fas fa-chevron-down float-right"></i>
-            </b-button>
-          </h5>
-        </b-card-header>
-        <b-collapse id="volume-collapse" visible>
-          <b-table
-            :items="volumeItems"
-            :fields="['key', 'value']"
-            striped
-            small
-          ></b-table>
-        </b-collapse>
-      </b-card>
-    </div>
-
-    <div class="col-lg-4 col-md-12 mb-3">
-      <div class="d-grid gap-2">
-        <b-button
-          v-if="detailUrl"
-          block
-          variant="secondary"
-          :href="detailUrl"
-          target="_blank"
-          class="mb-2"
-        >
-          <i class="fas fa-info-circle"></i> Get more specifications...
-        </b-button>
+  <section id="comparison" class="panel comparison" aria-labelledby="comparison-title">
+    <div class="section-head"><h2 id="comparison-title" tabindex="-1" ref="comparisonTitle">Comparison <span>[[ comparison.length ]]/8</span></h2><button v-if="comparison.length" type="button" @click="clearComparison">Clear all</button></div>
+    <p v-if="!comparison.length" class="context">No configurations added. Get a price, then select Add to comparison.</p>
+    <p v-if="comparison.length >= 8" class="alert" role="status">Comparison is full. Remove a configuration to add another.</p>
+    <template v-if="comparison.length">
+      <p id="scroll-help" class="help">Scroll horizontally for more configurations. Prices stay in their original currency.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Configuration comparison" aria-describedby="scroll-help">
+        <table><caption><span class="table-basis">Monthly estimates · 730 compute hours · shared tenancy</span></caption><thead><tr><th scope="col">Attribute</th><th v-for="(item,index) in comparison" :key="identity(item.config)" scope="col"><a :href="detailUrl(item.config)" @click="openDetail">[[ item.config.size ]]</a><button type="button" @click="removeComparison(index)" :aria-label="'Remove configuration ' + (index + 1) + ': ' + item.config.size + ', ' + item.config.region + ', ' + operationLabel(item.config.operation)">Remove</button></th></tr></thead>
+        <tbody><tr v-for="row in comparisonRows" :key="row.key"><th scope="row">[[ row.label ]]</th><td v-for="item in comparison" :key="identity(item.config)">[[ comparisonValue(item,row.key) ]]</td></tr></tbody></table>
       </div>
-    </div>
-  </div>
+    </template>
+  </section>
+  <p class="announce" role="status" aria-live="polite">[[ notice ]]</p>
 </div>
+<p id="startup-status" class="shell" role="status">Loading EC2 QuickLook…</p>
 {% endblock %}
-
-{% block script %}
-  {{ super() }}
-  <script type="module" src="js/main"></script>
-{% endblock %}
+{% block script %}<script defer src="js/main"></script>{% endblock %}

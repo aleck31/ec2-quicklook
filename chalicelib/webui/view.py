@@ -6,9 +6,8 @@ from typing import Dict, Any, List
 from chalice.app import Response
 from chalicelib import file, config
 from chalicelib.catalog import list_sync_regions
-from chalicelib.clients import get_ec2_client, get_pricing_client
 from chalicelib.sdk import timed_lru_cache
-from chalicelib.utils import build_api_endpoint, optimize_js
+from chalicelib.utils import build_api_endpoint
 from chalicelib.log import logger
 from . import bp
 
@@ -71,86 +70,11 @@ def index() -> Response:
     try:
         query = bp.current_request.query_params
         #set default region: us-east-1
-        region = 'us-east-1' if not query else query.get('region')
+        region = (query or {}).get('region', 'us-east-1')
         
-        region_list = list_ec2_regions()
-
-        eclient = get_ec2_client(region)
-        operation_list = eclient.list_usage_operations()
-        
-        #set default architecture: x86_64
-        family_list = eclient.list_instance_family(
-            # architecture = 'arm64', 
-            architecture = 'x86_64'
-        )
-
-        pclient = get_pricing_client()
-        voltype_list = pclient.get_attribute_values(
-            service_code='AmazonEC2',
-            attribute_name='volumeApiName'
-        ).get('data', [])
-        
-        #remove sc1, st1 types that can't support system disk 
-        if 'sc1' in voltype_list:
-            voltype_list.remove('sc1')
-        if 'st1' in voltype_list:
-            voltype_list.remove('st1')
-
-        #api docs url
-        apiDocsUrl = build_api_endpoint(
-            current_request=bp.current_app.current_request, 
-            request_path="api/docs"
-        )
-
-        # gen blank data
-        instance = {
-            "productMeta": {
-                "instanceFamily": "Not selected",
-                "tenancy": "Shared",
-                "location": region,
-                "introduceUrl": "#"
-            },
-            "hardwareSpecs": {},
-            "softwareSpecs": {},
-            "productFeature": {},
-            "instanceStorage": {},
-            "listPrice": {
-                "pricePerUnit": {
-                    "currency": "USD",
-                    "value": 0.00
-                },
-                "unit": "Hour",
-                "effectiveDate": "-"
-            }
-        }
-        volume = {
-            "productMeta": {
-                "volumeType": "Not selected",
-                "usagetype": "-",
-                "storageMedia": "-",
-                "introduceUrl": "#"
-            },
-            "productSpecs": {},
-            "listPrice": {
-                "pricePerUnit": {
-                    "currency": "USD",
-                    "value": 0.00
-                },
-                "unit": "GB-Month",
-                "effectiveDate": "-"
-            }
-        }
-
-        # send to front-end
         context = {
-            'region_list': region_list,
-            'family_list': family_list,
-            'voltype_list': voltype_list,
-            # 'types_list':types_list,
-            'operation_list': operation_list, 
-            'instance': instance,
-            'volume': volume,
-            'apiDocsUrl': apiDocsUrl,
+            'region': region,
+            'apiDocsUrl': build_api_endpoint(bp.current_app.current_request, "api/docs"),
             'version': bp.current_app.version['version']
         }
 
@@ -178,8 +102,8 @@ def detail() -> Response:
     try:
         query = bp.current_request.query_params
         #set default region: us-east-1
-        region = 'us-east-1' if not query else query.get('region')
-        instance_type = 'm5.xlarge' if not query else query.get('type')
+        region = (query or {}).get('region', 'us-east-1')
+        instance_type = (query or {}).get('type', 'm5.xlarge')
         
         logger.debug(f"Processing detail page for region: {region}, instance: {instance_type}")
 
@@ -189,11 +113,9 @@ def detail() -> Response:
             request_path="api/docs"
         )
 
-        region_list = list_ec2_regions() 
 
         context = {
             'region': region,
-            'region_list': region_list,
             'instance_type': instance_type,
             'apiDocsUrl': apiDocsUrl,
             'version': bp.current_app.version['version']
@@ -241,30 +163,18 @@ def get_main_css(file_name: str) -> Response:
 
 
 @bp.route("/js/{file_path}", methods=["GET"])
-def get_optimized_js(file_path: str, is_optz: bool = True) -> Response:
-    """Get Javascript Endpoint
-    
-    Args:
-        path: Path to JS file without extension, can include subdirectories
-        
-    Returns:
-        Response with JavaScript content or error page
-    """
+def get_optimized_js(file_path: str) -> Response:
+    """Serve JavaScript unchanged, including the pinned Vue global build."""
     js_file = file_path + '.js'
     try:
-        # Read the original content
         content = file.get_static_file(file_name=js_file)
-
-        # Only optimize file if is_obfs is true
-        if is_optz :
-            content = optimize_js(content)
 
         return Response(
             body=content, 
             status_code=200,
             headers={
                 "Content-Type": "application/javascript; charset=utf-8",
-                "Cache-Control": "no-cache"
+                "Cache-Control": "public, max-age=31536000, immutable" if file_path == "vue-3.5.24.global.prod" else "no-cache"
             },
         )
     except Exception as ex:

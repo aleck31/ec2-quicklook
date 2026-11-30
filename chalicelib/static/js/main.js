@@ -1,430 +1,309 @@
-console.log('Loading modular main.js...');
+'use strict';
 
-new Vue({
-  el: '#app',
-  delimiters: ['[[', ']]'],  // Set delimiters for this instance
-  mounted() {
-    // Remove v-cloak after Vue is mounted
-    this.$el.removeAttribute('v-cloak');
-  },
-  data: {
-    form: {
-      region: 'us-east-1',
-      arch: 'x86_64',
-      operation: '',
-      family: '',
-      size: '',
-      voltype: 'gp3',
-      volsize: 60
-    },
-    loading: false,
-    familyLoading: false,
-    sizesLoading: false,
-    validated: false,
-    instance: null,
-    volume: null,
-    previousPrice: null,
-    comparisonItems: [],
-    highlightedRowIndex: -1, // Track which row to highlight
-    regionOptions: [],
-    operationOptions: [],
-    categoryOptions: [], // Keep for grouping
-    familyOptions: [], // Store all families for current architecture
-    typeOptions: [],
-    voltypeOptions: [],
-    detailUrl: null,
-    familyState: null,
-    familyFeedback: ''
+QuickLook.mount({
+  data() {
+    return {
+      form: { region: document.querySelector('#app').dataset.region || 'us-east-1', category: 'general', arch: '', family: '', size: '', operation: 'RunInstances', voltype: 'gp3', volsize: 60 },
+      regions: [], operations: [], voltypes: [], categories: [], families: [], sizes: [],
+      metadataLoading: false, metadataErrors: [], familyLoading: false, sizesLoading: false, sizesError: false, catalogError: false, catalogReady: false,
+      pricing: false, quote: null, comparison: [], notice: '', catalogRevision: 0, sizeRevision: 0, priceRevision: 0,
+      comparisonRows: [
+        { key: 'region', label: 'Region' }, { key: 'operation', label: 'OS / arch.' },
+        { key: 'instance', label: 'EC2 / month' },
+        { key: 'volume', label: 'EBS / month' }, { key: 'total', label: 'Total / month' },
+        { key: 'cpu', label: 'vCPU / memory' }, { key: 'network', label: 'Network' },
+        { key: 'effective', label: 'Price effective' }
+      ]
+    };
   },
   computed: {
-    groupedFamilyOptions() {
-      // Group families by category
-      const groups = [];
-      
-      // Create a map to group families by category
-      const categoryGroups = {};
-      
-      this.familyOptions.forEach(family => {
-        if (!categoryGroups[family.category]) {
-          // Find the category info from categoryOptions
-          const categoryInfo = this.categoryOptions.find(c => c.category === family.category);
-          if (categoryInfo) {
-            categoryGroups[family.category] = {
-              label: `${categoryInfo.display_name} - ${categoryInfo.description}`,
-              options: []
-            };
-          }
-        }
-        
-        if (categoryGroups[family.category]) {
-          categoryGroups[family.category].options.push({
-            value: family.name,
-            text: `${family.name.padEnd(10, '\u00A0')} [\u0020${family.note}\u0020]`
-          });
-        }
+    metadataError() { return this.metadataErrors.join(', '); },
+    catalogLoading() { return this.familyLoading || this.sizesLoading; },
+    categoryOptions() {
+      const categories = [...this.categories];
+      if (this.families.some(family => this.familyCategory(family) === 'other') && !categories.some(category => category.category === 'other')) {
+        categories.push({ category: 'other', display_name: 'Other', description: '' });
+      }
+      return categories;
+    },
+    categoryFamilies() { return this.families.filter(family => this.familyCategory(family) === this.form.category); },
+    selectedFamily() { return this.categoryFamilies.find(family => family.name === this.form.family); },
+    familyGroups() {
+      const vendors = ['Intel', 'AMD', 'AWS'];
+      const names = [...new Set(this.categoryFamilies.map(family => family.vendor))];
+      names.sort((a, b) => {
+        const rank = vendor => vendors.includes(vendor) ? vendors.indexOf(vendor) : vendors.length;
+        return rank(a) - rank(b) || a.localeCompare(b);
       });
-      
-      // Convert to array and sort options within each group
-      Object.values(categoryGroups).forEach(group => {
-        if (group.options.length > 0) {
-          // Sort options by family name
-          group.options.sort((a, b) => a.value.localeCompare(b.value));
-          groups.push(group);
-        }
-      });
-      
-      return groups;
+      return names.map(vendor => ({
+        name: vendor === 'AWS' ? 'AWS Graviton' : vendor || 'Other processors',
+        families: this.categoryFamilies.filter(family => family.vendor === vendor).sort((a, b) => Number(b.currentGeneration) - Number(a.currentGeneration) || a.name.localeCompare(b.name, undefined, { numeric: true }))
+      }));
     },
-    
-    isButtonDisabled() {
-      return !this.form.size || this.loading || this.familyState === false;
+    canRequest() {
+      return !this.pricing && !this.metadataLoading && !this.metadataError && !this.catalogLoading && !this.catalogError && !this.sizesError && this.selectedFamily?.architecture === this.form.arch &&
+        this.sizes.some(size => size.instanceType === this.form.size) && this.form.operation && this.form.voltype;
     },
-    priceChange() {
-      if (!this.instance || !this.previousPrice) return null;
-      const currentPrice = this.instance.listPrice.pricePerUnit.value;
-      const change = ((currentPrice - this.previousPrice) / this.previousPrice) * 100;
-      return change;
-    },
-    canCompare() {
-      return this.instance && this.comparisonItems.length < 8;
-    },
-    hardwareItems() {
-      return this.instance ? Object.entries(this.instance.hardwareSpecs)
-        .filter(([_, value]) => value !== null && value !== undefined && value !== '') // Filter out any empty entries
-        .map(([key, value]) => ({
-          key,
-          value
-        })) : [];
-    },
-    softwareItems() {
-      return this.instance ? Object.entries(this.instance.softwareSpecs).map(([key, value]) => ({
-        key,
-        value
-      })) : [];
-    },
-    featureItems() {
-      return this.instance ? Object.entries(this.instance.productFeature).map(([key, value]) => ({
-        key,
-        value
-      })) : [];
-    },
-    storageItems() {
-      return this.instance ? Object.entries(this.instance.instanceStorage).map(([key, value]) => ({
-        key,
-        value
-      })) : [];
-    },
-    volumeItems() {
-      return this.volume ? Object.entries(this.volume.productSpecs).map(([key, value]) => ({
-        key,
-        value
-      })) : [];
-    },
-    comparisonFields() {
-      return [
-        { key: 'region', label: 'Region' },
-        { key: 'size', label: 'Instance Size' },
-        { key: 'price', label: 'Price (Month)' },
-        { key: 'vcpu', label: 'Processor' },
-        { key: 'memory', label: 'Memory' },
-        { key: 'network', label: 'Network Performance' },
-        { key: 'actions', label: '' }
-      ];
-    }
-  },
-  methods: {
-    async quickLook() {
-      this.loading = true;
-      try {
-        // Store previous price for comparison
-        this.previousPrice = this.instance?.listPrice.pricePerUnit.value;
-
-        // Query instance data
-        const instanceResponse = await axios.get('product/instance', {
-          params: {
-            region: this.form.region,
-            typesize: this.form.size,
-            op: this.form.operation
-          }
-        });
-        this.instance = instanceResponse.data;
-
-        // Query volume data
-        const volumeResponse = await axios.get('product/volume', {
-          params: {
-            region: this.form.region,
-            type: this.form.voltype,
-            size: this.form.volsize
-          }
-        });
-        this.volume = volumeResponse.data;
-
-        // Update detail URL
-        this.detailUrl = `detail?region=${this.form.region}&type=${this.form.size}`;
-
-      } catch (error) {
-        console.error('Error fetching data:', error);
-        this.$bvToast.toast('Failed to fetch data. Please try again.', {
-          title: 'Error',
-          variant: 'danger',
-          solid: true
-        });
-      } finally {
-        this.loading = false;
-      }
-    },
-
-    async updateFamilyList() {
-      this.familyLoading = true;
-      try {
-        // Get families for current architecture
-        const response = await axios.get('instance/family', {
-          params: {
-            region: 'us-east-1', // Reference region to get all families
-            arch: this.form.arch
-          }
-        });
-
-        // Store all families with their metadata
-        this.familyOptions = response.data;
-        console.log('Loaded instances types for architecture:', this.familyOptions.length);
-        
-        // Set default family if none selected
-        if (!this.form.family) {
-          this.setDefaultFamily();
-        } else {
-          // Update sizes for current family
-          await this.updateSizes();
-        }
-      } catch (error) {
-        console.error('Error loading families:', error);
-        this.familyOptions = [];
-        this.familyState = false;
-        this.familyFeedback = 'Failed to load instance families. Please try again.';
-      } finally {
-        this.familyLoading = false;
-      }
-    },
-
-    setDefaultFamily() {
-      // Clear current selection
-      this.form.family = '';
-      this.form.size = '';
-
-      // Find available default family based on architecture
-      const archDefaults = this.form.arch === 'arm64' ? 
-        ['m7g', 'm8g'] : // ARM defaults
-        ['m7i', 'm8i', 'm6i']; // x86 defaults
-      
-      // Try each default family in order
-      let selectedFamily = null;
-      for (const defaultFamily of archDefaults) {
-        const found = this.familyOptions.find(f => f.name === defaultFamily);
-        if (found) {
-          selectedFamily = found;
-          break;
-        }
-      }
-
-      // If no default family is found, pick first family
-      if (!selectedFamily && this.familyOptions.length > 0) {
-        selectedFamily = this.familyOptions[0];
-      }
-
-      // Set the selected family and update types
-      if (selectedFamily) {
-        this.form.family = selectedFamily.name;
-        this.updateSizes();
-      }
-    },
-
-    async updateSizes() {
-      if (!this.form.family) return;
-
-      this.sizesLoading = true;
-      try {
-        // Store current size suffix before updating size list
-        const currentSize = this.form.size;
-        const currentSizeSuffix = currentSize ? currentSize.match(/[a-z]+\d*\.(.+)/)?.[1] : null;
-
-        const response = await axios.get('instance/sizes', {
-          params: {
-            region: this.form.region,
-            arch: this.form.arch,
-            family: this.form.family
-          }
-        });
-
-        if (response.data && response.data.length > 0) {
-          this.typeOptions = response.data.map(item => ({
-            value: item.instanceType,
-            text: item.currentGeneration === false ? `${item.instanceType} (previous generation)` : item.instanceType
-          }));
-          // Sort instance types by size
-          this.typeOptions.sort((a, b) => {
-            // Define size order mapping
-            const sizeOrder = {
-              'nano': 1, 'micro': 2, 'small': 3, 'medium': 4, 'large': 5,
-              'xlarge': 6, '2xlarge': 7, '3xlarge': 8, '4xlarge': 9,
-              '6xlarge': 10, '8xlarge': 11, '9xlarge': 12, '10xlarge': 13,
-              '12xlarge': 14, '16xlarge': 15, '18xlarge': 16, '24xlarge': 17,
-              '32xlarge': 18, '48xlarge': 19, 'metal': 20
-            };
-            
-            // Extract size suffix (e.g., 'large', 'xlarge', '2xlarge')
-            const getSizeSuffix = (size) => {
-              const match = size.match(/[a-z]+\d*\.(.+)/);
-              return match ? match[1] : '';
-            };
-            
-            const sizeA = getSizeSuffix(a.value);
-            const sizeB = getSizeSuffix(b.value);
-            
-            return (sizeOrder[sizeA] || 0) - (sizeOrder[sizeB] || 0);
-          });
-
-          // Set instance size with priority:
-          // 1. Same size as current (e.g., if current is m5.4xlarge, try to find *.4xlarge)
-          // 2. .large instance
-          // 3. First available option
-          let selectedSize;
-          if (currentSizeSuffix) {
-            selectedSize = this.typeOptions.find(t => t.value.endsWith(`.${currentSizeSuffix}`));
-          }
-          if (!selectedSize) {
-            selectedSize = this.typeOptions.find(t => t.value.endsWith('.large')) || this.typeOptions[0];
-          }
-          this.form.size = selectedSize.value;
-          this.familyState = true;
-          this.familyFeedback = '';
-        } else {
-          // Clear size options and show warning when no instance types are available
-          this.typeOptions = [{
-            value: '',
-            text: 'No instance available',
-            disabled: true
-          }];
-          this.form.size = '';
-          this.familyState = false;
-          this.familyFeedback = `The "${this.form.family}" instance is not available in ${this.form.region}.`;
-        }
-      } catch (error) {
-        console.error('Error fetching types:', error);
-        this.typeOptions = [{
-          value: '',
-          text: 'Error loading instance types',
-          disabled: true
-        }];
-        this.form.size = '';
-        this.familyState = false;
-        this.familyFeedback = 'Failed to load instance types. Please try again.';
-      } finally {
-        this.sizesLoading = false;
-      }
-    },
-    addToComparison() {
-      if (!this.instance || this.comparisonItems.length >= 8) return;
-
-      // Check if this instance size is already in the comparison
-      const existingIndex = this.comparisonItems.findIndex(item => 
-        item.size === this.form.size && 
-        item.region === this.form.region
-      );
-      if (existingIndex >= 0) {
-        // Instance size from this region already in comparison, highlight the row
-        this.highlightRow(existingIndex);
-        return;
-      }
-
-      // Add the current instance to the comparison list
-      const item = {
-        region: this.form.region,
-        size: this.form.size,
-        price: `${this.instance.listPrice.pricePerUnit.currency} \u0020 ${this.instance.listPrice.pricePerUnit.value.toFixed(2)}`,
-        vcpu: `${this.instance.hardwareSpecs.vcpu} \u0020 vCPU (${this.instance.hardwareSpecs.clockSpeed}) - ${this.instance.hardwareSpecs.physicalProcessor}`,
-        memory: this.instance.hardwareSpecs.memory,
-        network: this.instance.hardwareSpecs.networkPerformance,
-        _rowVariant: '' // Default no highlight
-      };
-
-      this.comparisonItems.push(item);
-    },
-    
-    highlightRow(index) {
-      // Set the row variant to warning (yellow highlight)
-      this.$set(this.comparisonItems[index], '_rowVariant', 'warning');
-      
-      // Reset the highlight after a short delay
-      setTimeout(() => {
-        if (this.comparisonItems[index]) {
-          this.$set(this.comparisonItems[index], '_rowVariant', '');
-        }
-      }, 2000);
-    },
-    
-    removeFromComparison(index) {
-      if (index >= 0 && index < this.comparisonItems.length) {
-        this.comparisonItems.splice(index, 1);
-      }
-    }
+    stale() { return this.quote && this.identity(this.quote.config) !== this.identity(this.form); },
+    complete() { return this.quote && QuickLook.validPrice(this.quote.instance) && QuickLook.validPrice(this.quote.volume); },
+    total() { return this.quoteTotal(this.quote); },
+    canAdd() { return this.complete && this.total !== null && !this.stale && !this.pricing && this.comparison.length < 8; }
   },
   watch: {
-    'form.arch'() {
-      // When architecture changes, clear current selection and update family list
-      this.form.family = '';
-      this.form.size = '';
-      this.familyState = null;
-      this.familyFeedback = '';
-      this.updateFamilyList();
-    },
-    'form.region'() {
-      // When region changes, update sizes to check availability
-      if (this.form.family) {
-        this.updateSizes();
-      }
-    },
-    'form.family'() {
-      // When family changes, update instance types
-      if (this.form.family) {
-        this.updateSizes();
-      }
-    }
+    form: { deep: true, handler() {
+      if (this.pricing) { this.cancelPrice(false); this.notice = 'Configuration changed. Get price to update the estimate.'; }
+      this.saveSession();
+    } },
+    quote: { deep: true, handler() { this.saveSession(); } },
+    comparison: { deep: true, handler() { this.saveSession(); } }
   },
-  async created() {
-    try {
-      // Load initial data
-      const [regionResponse, operationResponse, voltypeResponse, categoryResponse] = await Promise.all([
-        axios.get('instance/regions'),
-        axios.get('instance/operations'),
-        axios.get('instance/voltypes'),
-        axios.get('instance/categories')
-      ]);
-
-      this.regionOptions = regionResponse.data.map(region => ({
-        value: region.code,
-        text: region.name ? `${region.code} ${region.name}` : region.code
-      }));
-
-      this.operationOptions = operationResponse.data.map(op => ({
-        value: op.operation,
-        text: op.platform
-      }));
-
-      this.voltypeOptions = voltypeResponse.data.map(vt => ({
-        value: vt,
-        text: vt
-      }));
-
-      this.categoryOptions = categoryResponse.data;
-
-      // Set default operation
-      this.form.operation = this.operationOptions.find(op => op.text === 'Linux/UNIX')?.value;
-
-      // Load families for initial architecture
-      await this.updateFamilyList();
-
-    } catch (error) {
-      console.error('Error loading initial data:', error);
+  async mounted() {
+    this.catalogController = null;
+    this.sizeController = null;
+    this.priceController = null;
+    const saved = QuickLook.readSession();
+    if (saved?.form && this.validConfig(saved.form)) this.form = { ...this.form, ...saved.form };
+    const requestedRegion = new URLSearchParams(location.search).get('region');
+    if (requestedRegion) this.form.region = requestedRegion;
+    if (saved?.quote && this.validQuote(saved.quote)) this.quote = saved.quote;
+    if (Array.isArray(saved?.comparison)) this.comparison = saved.comparison.filter(item => this.validQuote(item) && this.quoteTotal(item) !== null).slice(0, 8);
+    document.querySelector('#startup-status')?.remove();
+    await this.loadMetadata();
+  },
+  methods: {
+    money: QuickLook.money,
+    validConfig(value) {
+      return value && ['region', 'arch', 'family', 'size', 'operation', 'voltype'].every(key => typeof value[key] === 'string') && Number.isInteger(value.volsize) && value.volsize > 0;
+    },
+    validQuote(value) { return value && this.validConfig(value.config) && (QuickLook.validPrice(value.instance) || QuickLook.validPrice(value.volume)); },
+    identity(config) { return JSON.stringify(['region', 'arch', 'family', 'size', 'operation', 'voltype', 'volsize'].map(key => config[key])); },
+    productMoney(product) { return QuickLook.validPrice(product) ? this.money(product.listPrice.pricePerUnit) : 'Unavailable'; },
+    quoteTotal(quote) {
+      if (!QuickLook.validPrice(quote?.instance) || !QuickLook.validPrice(quote?.volume)) return null;
+      const instance = quote.instance.listPrice.pricePerUnit, volume = quote.volume.listPrice.pricePerUnit;
+      return instance.currency === volume.currency ? instance.value + volume.value : null;
+    },
+    effectiveDate(product) { return product?.listPrice?.effectiveDate?.slice(0, 10) || 'Unavailable'; },
+    regionLabel(code) { const region = this.regions.find(region => region.code === code); return region?.name ? `${code} — ${region.name}` : code; },
+    operationLabel(code) { return this.operations.find(operation => operation.operation === code)?.platform || code; },
+    async loadMetadata() {
+      if (this.metadataLoading) return;
+      this.metadataLoading = true;
+      const lists = [ ['regions', 'regions'], ['operations', 'operating systems'], ['voltypes', 'EBS volume types'], ['categories', 'instance categories'] ];
+      const pending = lists.filter(([key]) => !this[key].length);
+      const results = await Promise.allSettled(pending.map(([key]) => QuickLook.request(`instance/${key}`)));
+      this.metadataErrors = [];
+      results.forEach((result, index) => {
+        const [key, label] = pending[index];
+        if (result.status === 'fulfilled' && Array.isArray(result.value) && result.value.length) this[key] = result.value;
+        else this.metadataErrors.push(label);
+      });
+      this.metadataLoading = false;
+      if (this.metadataErrors.length) return;
+      if (!this.regions.some(region => region.code === this.form.region)) this.form.region = this.regions[0].code;
+      if (!this.operations.some(operation => operation.operation === this.form.operation)) this.form.operation = this.operations[0].operation;
+      if (!this.voltypes.includes(this.form.voltype)) this.form.voltype = this.voltypes[0];
+      await this.loadFamilies(true);
+    },
+    familyCategory(family) { return this.categories.some(category => category.category === family.category) ? family.category : 'other'; },
+    categoryLabel(category) { return category.description ? `${category.display_name} — ${category.description}` : category.display_name; },
+    familyLabel(family) {
+      const parts = [family.name];
+      if (family.note && !['Intel', 'AMD', 'ARM', 'Graviton'].includes(family.note)) parts.push(family.note);
+      if (family.currentGeneration) parts.push('Recommended');
+      if (family.retired) parts.push('Legacy');
+      return parts.join(' — ');
+    },
+    defaultFamily() {
+      const current = this.categoryFamilies.filter(family => family.currentGeneration);
+      const choices = current.length ? current : this.categoryFamilies;
+      return choices.find(family => family.name === 'm7i') || choices.find(family => family.vendor === 'Intel') || choices[0];
+    },
+    async loadFamilies(preserve = false) {
+      this.catalogController?.abort();
+      this.sizeController?.abort();
+      this.sizeRevision++;
+      this.sizesLoading = false;
+      this.sizesError = false;
+      const controller = new AbortController();
+      this.catalogController = controller;
+      const revision = ++this.catalogRevision;
+      const preferredFamily = this.form.family, preferredSize = this.form.size;
+      const region = this.form.region;
+      this.form.family = '';
+      this.form.arch = '';
+      this.form.size = '';
+      this.families = [];
+      this.sizes = [];
+      this.familyLoading = true;
+      this.catalogError = false;
+      this.catalogReady = false;
+      try {
+        const families = await QuickLook.request('instance/family', { region }, controller.signal);
+        if (revision !== this.catalogRevision) return;
+        if (!Array.isArray(families)) throw new Error('Invalid instance families');
+        this.families = families;
+        const restored = preserve === true && families.find(family => family.name === preferredFamily);
+        if (restored) this.form.category = this.familyCategory(restored);
+        else if (!this.categoryOptions.some(category => category.category === this.form.category)) this.form.category = this.categoryOptions.find(category => category.category === 'general')?.category || this.categoryOptions[0]?.category || '';
+        const family = this.categoryFamilies.find(family => family.name === preferredFamily) || this.defaultFamily();
+        this.form.family = family?.name || '';
+        this.catalogReady = true;
+        await this.loadSizes(preserve === true ? preferredSize : '');
+        if (revision === this.catalogRevision && preferredFamily && this.form.family !== preferredFamily) this.notice = this.form.family ? `Family changed to ${this.form.family} for this region and category.` : 'Choose another category or region to find a family.';
+      } catch (error) {
+        if (revision === this.catalogRevision && error.name !== 'AbortError') this.catalogError = true;
+      } finally {
+        if (revision === this.catalogRevision) this.familyLoading = false;
+      }
+    },
+    changeCategory() {
+      this.form.family = this.defaultFamily()?.name || '';
+      this.loadSizes();
+    },
+    async loadSizes(preferred = '') {
+      this.sizeController?.abort();
+      const revision = ++this.sizeRevision;
+      const controller = new AbortController();
+      this.sizeController = controller;
+      const family = this.selectedFamily;
+      this.form.arch = family?.architecture || '';
+      this.form.size = '';
+      this.sizes = [];
+      this.sizesError = false;
+      this.sizesLoading = false;
+      if (!family) return;
+      this.sizesLoading = true;
+      try {
+        const sizes = await QuickLook.request('instance/sizes', { region: this.form.region, arch: family.architecture, family: family.name }, controller.signal);
+        if (revision !== this.sizeRevision) return;
+        if (!Array.isArray(sizes)) throw new Error('Invalid sizes');
+        this.sizes = sizes.filter(size => size.instanceFamily === family.name).sort((a, b) => this.sizeRank(a.instanceType) - this.sizeRank(b.instanceType) || a.instanceType.localeCompare(b.instanceType, undefined, { numeric: true }));
+        this.selectSizes(preferred);
+      } catch (error) {
+        if (revision === this.sizeRevision && error.name !== 'AbortError') this.sizesError = true;
+      } finally {
+        if (revision === this.sizeRevision) this.sizesLoading = false;
+      }
+    },
+    sizeRank(type) {
+      const suffix = type.split('.')[1];
+      const ranks = { nano: 0, micro: 1, small: 2, medium: 3, large: 4, xlarge: 5 };
+      const multiple = /^(\d+)xlarge$/.exec(suffix);
+      return ranks[suffix] ?? (multiple ? 5 + Number(multiple[1]) : Number.MAX_SAFE_INTEGER);
+    },
+    selectSizes(preferred = '') {
+      const choices = this.sizes;
+      this.form.size = (typeof preferred === 'string' && this.sizes.find(size => size.instanceType === preferred)?.instanceType) || choices.find(size => size.instanceType.endsWith('.large'))?.instanceType || choices[0]?.instanceType || '';
+    },
+    cancelPrice(announce) {
+      this.priceController?.abort();
+      this.priceRevision++;
+      this.pricing = false;
+      if (announce) this.notice = 'Price request cancelled.';
+    },
+    priceError(error, component) {
+      return error.code === 'NOT_FOUND' || error.status === 404
+        ? `No ${component} price returned for this configuration. Choose another ${component === 'EC2' ? 'operating system, instance size or region' : 'volume type or region'}.`
+        : `Could not get the ${component} price. Your configuration is kept. Please retry.`;
+    },
+    async fetchComponent(component, config, signal) {
+      const params = component === 'instance'
+        ? { region: config.region, typesize: config.size, op: config.operation }
+        : { region: config.region, type: config.voltype, size: config.volsize };
+      const product = await QuickLook.request(`product/${component}`, params, signal);
+      if (!QuickLook.validPrice(product)) {
+        const error = new Error('No price'); error.code = 'NOT_FOUND'; throw error;
+      }
+      return product;
+    },
+    revealEstimate() {
+      this.$nextTick(() => {
+        if (window.matchMedia('(max-width: 991px)').matches) document.querySelector('#estimate').scrollIntoView({ block: 'start' });
+      });
+    },
+    async getPrice() {
+      if (!this.$refs.form.reportValidity()) return;
+      if (!this.canRequest) { this.notice = 'Choose valid instance and EBS options before getting a price.'; return; }
+      this.cancelPrice(false);
+      const revision = this.priceRevision;
+      const controller = new AbortController(); this.priceController = controller;
+      const config = { ...this.form };
+      this.quote = null;
+      this.pricing = true;
+      this.notice = 'Getting EC2 and EBS prices.';
+      this.revealEstimate();
+      const results = await Promise.allSettled(['instance', 'volume'].map(component => this.fetchComponent(component, config, controller.signal)));
+      if (revision !== this.priceRevision) return;
+      const quote = { config, fetchedAt: new Date().toISOString(), instance: null, volume: null, instanceError: '', volumeError: '' };
+      results.forEach((result, index) => {
+        const component = index === 0 ? 'instance' : 'volume';
+        if (result.status === 'fulfilled') quote[component] = result.value;
+        else quote[`${component}Error`] = this.priceError(result.reason, index === 0 ? 'EC2' : 'EBS');
+      });
+      this.quote = quote;
+      this.pricing = false;
+      this.notice = this.complete ? 'Prices loaded.' : 'Price request finished with an error. Retry the unavailable price.';
+      this.revealEstimate();
+    },
+    async retryComponent(component) {
+      if (!this.quote || this.stale || this.pricing) return;
+      this.cancelPrice(false);
+      const revision = this.priceRevision;
+      const controller = new AbortController(); this.priceController = controller;
+      const quote = this.quote;
+      this.pricing = true;
+      this.notice = `Retrying ${component === 'instance' ? 'EC2' : 'EBS'} price.`;
+      try {
+        const product = await this.fetchComponent(component, quote.config, controller.signal);
+        if (revision !== this.priceRevision) return;
+        quote[component] = product;
+        quote[`${component}Error`] = '';
+        quote.fetchedAt = new Date().toISOString();
+        this.notice = 'Price loaded.';
+      } catch (error) {
+        if (revision === this.priceRevision) { quote[`${component}Error`] = this.priceError(error, component === 'instance' ? 'EC2' : 'EBS'); this.notice = 'Price is still unavailable.'; }
+      } finally { if (revision === this.priceRevision) this.pricing = false; }
+    },
+    addComparison() {
+      if (!this.canAdd) return;
+      if (this.comparison.some(item => this.identity(item.config) === this.identity(this.quote.config))) {
+        this.notice = 'This configuration is already in comparison.';
+        document.querySelector('#comparison').scrollIntoView({ block: 'start' });
+        return;
+      }
+      this.comparison.push(JSON.parse(JSON.stringify(this.quote)));
+      this.notice = `Added to comparison (${this.comparison.length}/8).`;
+    },
+    removeComparison(index) {
+      this.comparison.splice(index, 1);
+      this.notice = `Configuration removed (${this.comparison.length}/8).`;
+      this.$nextTick(() => this.$refs.comparisonTitle.focus({ preventScroll: true }));
+    },
+    clearComparison() { this.comparison = []; this.notice = 'Comparison cleared.'; this.$nextTick(() => this.$refs.comparisonTitle.focus()); },
+    comparisonValue(item, key) {
+      switch (key) {
+        case 'region': return this.regionLabel(item.config.region);
+        case 'operation': return `${this.operationLabel(item.config.operation)} / ${item.config.arch}`;
+        case 'instance': return this.productMoney(item.instance);
+        case 'volume': return `${item.config.voltype} · ${item.config.volsize} GiB · ${this.productMoney(item.volume)}`;
+        case 'total': return this.money({ currency: item.instance.listPrice.pricePerUnit.currency, value: this.quoteTotal(item) });
+        case 'cpu': return `${item.instance.hardwareSpecs.vcpu} / ${item.instance.hardwareSpecs.memory}`;
+        case 'network': return item.instance.hardwareSpecs.networkPerformance;
+        case 'effective': return `EC2 ${this.effectiveDate(item.instance)} / EBS ${this.effectiveDate(item.volume)}`;
+      }
+    },
+    detailUrl(config) { return `detail?${new URLSearchParams({ region: config.region, type: config.size })}`; },
+    openDetail(event) {
+      if (this.saveSession()) return;
+      event.preventDefault();
+      window.open(event.currentTarget.href, '_blank', 'noopener');
+      this.notice = 'Specifications open in a new tab. Keep this worksheet open to retain your comparison.';
+    },
+    saveSession() {
+      const saved = QuickLook.writeSession({ form: { ...this.form }, quote: this.quote, comparison: this.comparison });
+      if (!saved) this.notice = 'This browser cannot save the worksheet. Keep this tab open to retain your comparison.';
+      return saved;
     }
   }
 });
