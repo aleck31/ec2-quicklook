@@ -106,8 +106,6 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.875rem;max-height:25r
 
 [v-cloak]{display:none}
 .visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.page-links{display:flex;justify-content:flex-end;padding:.35rem 0}
-.page-links a{display:inline-flex;min-height:2.75rem;align-items:center}
 .config form>label:first-child{margin-top:0}
 .caution{color:var(--amber)}
 .tag.caution{background:#fff1d6;color:var(--amber)}

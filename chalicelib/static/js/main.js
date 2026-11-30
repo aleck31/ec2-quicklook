@@ -57,7 +57,8 @@ QuickLook.mount({
     stale() { return this.quote && this.identity(this.quote.config) !== this.identity(this.form); },
     complete() { return this.quote && QuickLook.validPrice(this.quote.instance) && QuickLook.validPrice(this.quote.volume); },
     total() { return this.quoteTotal(this.quote); },
-    canAdd() { return this.complete && this.total !== null && !this.stale && !this.pricing && this.comparison.length < 8; }
+    inComparison() { return Boolean(this.quote) && this.comparison.some(item => this.identity(item.config) === this.identity(this.quote.config)); },
+    canAdd() { return this.complete && this.total !== null && !this.stale && !this.pricing && !this.inComparison && this.comparison.length < 8; }
   },
   watch: {
     form: { deep: true, handler() {
@@ -277,17 +278,12 @@ QuickLook.mount({
     },
     addComparison() {
       if (!this.canAdd) return;
-      if (this.comparison.some(item => this.identity(item.config) === this.identity(this.quote.config))) {
-        this.notice = 'This configuration is already in comparison.';
-        document.querySelector('#comparison').scrollIntoView({ block: 'start' });
-        return;
-      }
       this.comparison.push(JSON.parse(JSON.stringify(this.quote)));
-      this.notice = `Added to comparison (${this.comparison.length}/8).`;
+      this.notice = 'Added to comparison.';
     },
     removeComparison(index) {
       this.comparison.splice(index, 1);
-      this.notice = `Configuration removed (${this.comparison.length}/8).`;
+      this.notice = 'Configuration removed.';
       this.$nextTick(() => this.$refs.comparisonTitle.focus({ preventScroll: true }));
     },
     clearComparison() { this.comparison = []; this.notice = 'Comparison cleared.'; this.$nextTick(() => this.$refs.comparisonTitle.focus()); },

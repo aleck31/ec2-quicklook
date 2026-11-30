@@ -3,7 +3,6 @@
 {% block content %}
 <div id="app" v-cloak data-region="{{ region | e }}" data-volume-limits="{{ volumeLimits | e }}">
   <h1 class="visually-hidden">EC2 prices and comparison</h1>
-  <div class="page-links"><a href="#comparison">Comparison ([[ comparison.length ]]/8)</a></div>
   <div class="workspace">
     <section class="panel config" aria-labelledby="config-title">
       <h2 id="config-title">Configuration</h2>
@@ -58,8 +57,8 @@
         </div>
         <p v-if="quote.instance" class="help">EC2 price effective [[ effectiveDate(quote.instance) ]]</p>
         <p v-if="quote.volume" class="help">EBS price effective [[ effectiveDate(quote.volume) ]]</p>
-        <div class="actions"><button type="button" class="primary" @click="addComparison" :disabled="!canAdd">Add to comparison</button><a class="buttonlink" :href="detailUrl(quote.config)" @click="openDetail">View specifications</a></div>
-        <p v-if="comparison.length >= 8" class="help">Comparison is full (8/8). Remove a configuration to add another.</p>
+        <div class="actions"><button type="button" class="primary" @click="addComparison" :disabled="!canAdd">[[ inComparison ? 'Added to comparison' : 'Add to comparison' ]]</button><a class="buttonlink" :href="detailUrl(quote.config)" @click="openDetail">View specifications</a></div>
+        <p v-if="comparison.length >= 8 && !inComparison" class="help">Comparison is full. Remove a configuration to add another.</p>
       </template>
       <div v-if="!quote && !pricing" class="empty"><h3>Choose a configuration, then get its price</h3><p>The estimate shows EC2 and EBS separately, in the region’s billing currency.</p><p>No price requested.</p></div>
     </section>
@@ -67,7 +66,6 @@
   <section id="comparison" class="panel comparison" aria-labelledby="comparison-title">
     <div class="section-head"><h2 id="comparison-title" tabindex="-1" ref="comparisonTitle">Comparison <span>[[ comparison.length ]]/8</span></h2><button v-if="comparison.length" type="button" @click="clearComparison">Clear all</button></div>
     <p v-if="!comparison.length" class="context">No configurations added. Get a price, then select Add to comparison.</p>
-    <p v-if="comparison.length >= 8" class="alert" role="status">Comparison is full. Remove a configuration to add another.</p>
     <template v-if="comparison.length">
       <p id="scroll-help" class="help">Scroll horizontally for more configurations. Prices stay in their original currency.</p>
       <div class="scroll" tabindex="0" role="region" aria-label="Configuration comparison" aria-describedby="scroll-help">
