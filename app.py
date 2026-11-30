@@ -5,7 +5,7 @@ from chalicelib.log import APP_NAME
 
 
 # Application version
-APP_VERSION = '2.1.3'
+APP_VERSION = '2.1.4'
 
 def get_version_info() -> Dict[str, str]:
     """Get version information"""

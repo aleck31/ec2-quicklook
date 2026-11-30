@@ -45,7 +45,7 @@ ec2-quicklook/
 
 ## Prerequisites
 
-- [Python](https://www.python.org/downloads/release/python-3100/) >= 3.10
+- [Python](https://www.python.org/downloads/) 3.14 (pinned in `.python-version`); Chalice deploys to the Lambda runtime matching the Python it runs under
 - [AWS Chalice](https://aws.github.io/chalice/)
 - [AWS Credentials](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html) (with appropriate permissions)
 
