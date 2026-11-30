@@ -227,7 +227,7 @@ class PricingClient:
                 {'Type': 'TERM_MATCH', 'Field': 'locationType', 'Value': 'AWS Region'},
                 {'Type': 'TERM_MATCH', 'Field': 'ServiceCode', 'Value': 'AmazonEC2'},
                 # {'Type': 'TERM_MATCH', 'Field': 'productFamily', 'Value': 'Compute Instance'},
-                {'Type': 'TERM_MATCH', 'Field': 'capacitystatus','Value': 'UnusedCapacityReservation'}, 
+                {'Type': 'TERM_MATCH', 'Field': 'capacitystatus', 'Value': 'Used'},  # standard on-demand, not the unused-reservation SKU
                 {'Type': 'TERM_MATCH', 'Field': 'RegionCode', 'Value': params['region']},
                 {'Type': 'TERM_MATCH', 'Field': 'instanceType', 'Value': params['typesize']},
                 {'Type': 'TERM_MATCH', 'Field': 'operation', 'Value': params['op']},
@@ -262,7 +262,7 @@ class PricingClient:
                     'tenancy': attributes['tenancy'],
                     'capacitystatus': attributes['capacitystatus'],
                     'usagetype': attributes['usagetype'],
-                    'instancesku': attributes['instancesku'],
+                    'instancesku': attributes.get('instancesku'),  # only set on unused-reservation SKUs
                     'operation': attributes['operation'],
                     'normalizationSizeFactor': attributes['normalizationSizeFactor'],
                     'ecu': attributes['ecu'],
