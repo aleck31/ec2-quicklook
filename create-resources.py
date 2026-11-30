@@ -100,9 +100,10 @@ def create_table(table_name_prefix, hash_key, range_key=None):
             #     'WriteCapacityUnits': 5
             # },
             BillingMode='PAY_PER_REQUEST',
+            # Sized for the daily instance type snapshots: one item per region, up to ~110 KB each
             OnDemandThroughput={
-                'MaxReadRequestUnits': 10,
-                'MaxWriteRequestUnits': 5
+                'MaxReadRequestUnits': 100,
+                'MaxWriteRequestUnits': 300
             }
         )
 

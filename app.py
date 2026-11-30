@@ -1,11 +1,11 @@
 import logging
 from typing import Dict
-from chalice import Chalice
+from chalice import Chalice, Cron
 from chalicelib.log import APP_NAME
 
 
 # Application version
-APP_VERSION = '2.1.4'
+APP_VERSION = '2.1.5'
 
 def get_version_info() -> Dict[str, str]:
     """Get version information"""
@@ -35,6 +35,15 @@ from chalicelib.webui import bp as webui_bp
 app.register_blueprint(swagger_bp, name_prefix='swagger')
 app.register_blueprint(product_bp, name_prefix='product')
 app.register_blueprint(webui_bp, name_prefix='webui')
+
+from chalicelib.catalog import sync_all_regions
+
+
+@app.schedule(Cron(0, 0, '*', '*', '?', '*'))  # daily 00:00 UTC
+def sync_instance_types(event):
+    """Refresh the instance type snapshot of every region"""
+    return sync_all_regions()
+
 
 # Log application startup
 logger.info("EC2 Quicklook application initialized")

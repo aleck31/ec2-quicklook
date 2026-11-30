@@ -13,7 +13,8 @@
         {
             "Effect": "Allow",
             "Action": [
-                "ec2:Describe*",
+                "ec2:DescribeInstanceTypes",
+                "ec2:DescribeRegions",
                 "pricing:DescribeServices",
                 "pricing:GetAttributeValues",
                 "pricing:GetProducts",

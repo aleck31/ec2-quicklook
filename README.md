@@ -22,7 +22,8 @@ You can deploy it to the AWS cloud with a single command. No servers, containers
 ## Architecture
 
 - **Infrastructure**: AWS Lambda + API Gateway (managed by Chalice)
-- **Database**: Amazon DynamoDB
+- **Database**: Amazon DynamoDB (app config, plus a daily snapshot of every region's instance types)
+- **Instance type data**: the scheduled function `sync_instance_types` refreshes the snapshot daily at 00:00 UTC; API requests read only the snapshot, never the EC2 API
 - **Frontend**: Vue.js with Bootstrap-Vue components
 - **Backend**: Python with AWS Chalice framework
 - **API Documentation**: Swagger UI
@@ -108,6 +109,11 @@ After deployment, you can access:
 - Main application: https://...execute-api.us-east-1.amazonaws.com/api/
 - API documentation: https://...execute-api.us-east-1.amazonaws.com/api/docs
 
+After the first deployment, fill the instance type snapshot once instead of waiting for the daily run:
+```bash
+chalice invoke --name sync_instance_types
+```
+
 ## Environment Configuration
 
 ### Log Level
@@ -136,9 +142,9 @@ You can customize the IAM role policy for your project:
 If you encounter an "AccessDeniedException", ensure that the correct permissions are configured for the Lambda service role. Refer to `example/role_policy.json` to update the Lambda role permissions.
 
 ### AWS China Region
-China-region queries use [IAM outbound identity federation](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_outbound_cross_partition.html) instead of access keys: the Lambda role gets a short-lived token from STS (`sts:GetWebIdentityToken`, already in `policy-dev.json`) and exchanges it for temporary credentials of a role in the AWS China account. To set it up:
+China-region instance data is fetched by the daily sync using [IAM outbound identity federation](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_outbound_cross_partition.html) instead of access keys: the sync function gets a short-lived token from STS (`sts:GetWebIdentityToken`, already in `policy-dev.json`) and exchanges it for temporary credentials of a role in the AWS China account. To set it up:
 1. Enable outbound identity federation in the global account
-2. In the AWS China account, add an OIDC provider for that account's token issuer (client ID `sts.amazonaws.com.cn`) and a role that trusts it, restricted to `sub` = the Lambda role ARN, with `ec2:DescribeInstanceTypes`
+2. In the AWS China account, add an OIDC provider for that account's token issuer (client ID `sts.amazonaws.com.cn`) and a role that trusts it, restricted to `sub` = the Lambda role ARN (`sync_instance_types` runs under the `api_handler` role, see `config.json`), with `ec2:DescribeInstanceTypes`
 3. Set `CN_ROLE_ARN` in `config.json` to that role's ARN
 
 ### Local Development

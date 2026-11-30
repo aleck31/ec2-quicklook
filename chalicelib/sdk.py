@@ -3,6 +3,7 @@ import time
 from functools import lru_cache, wraps
 import boto3
 from typing import Dict, List, Any, Callable, TypeVar, cast
+from chalicelib.catalog import load_instance_types
 from chalicelib.config import load_config
 from chalicelib.models import (
     EC2ServiceError, PricingServiceError,
@@ -50,10 +51,9 @@ def timed_lru_cache(seconds: int, maxsize: int = 128):
 
 
 class EC2Client:
-    """Client for EC2-related operations"""
-    def __init__(self, boto3_client: boto3.client) -> None:
-        self._boto3_client = boto3_client
-        self.region = boto3_client._client_config.region_name
+    """EC2 instance data for one region, read from app config and the daily instance type snapshot"""
+    def __init__(self, region: str) -> None:
+        self.region = region
         logger.debug(f"Initialized EC2Client for region: {self.region}")
 
     @timed_lru_cache(seconds=86400, maxsize=128)  # Cache for 24 hours since this rarely changes
@@ -109,89 +109,23 @@ class EC2Client:
             logger.error(f"Failed to load instance families: {str(ex)}")
             raise EC2ServiceError(f"Failed to load instance families: {str(ex)}")
 
-    @timed_lru_cache(seconds=3600, maxsize=256)
     def get_instance_sizes(self, architecture: str, instance_type: str) -> List[Dict[str, str]]:
-        """Get available EC2 instance sizes with enhanced caching and pagination
-        
-        Args:
-            architecture: The processor architecture (e.g., 'x86_64', 'arm64')
-            instance_type: The instance type/family (e.g., 'm5', 't3') or 'all'
-            
-        Returns:
-            List of instance types with their type/family names
-            
-        Raises:
-            EC2ServiceError: If the API call fails
-        """
-        try:
-            # Start time for performance tracking
-            start_time = time.time()
-            
-            # Optimize filters for better performance
-            filters = [
-                {'Name': 'current-generation', 'Values': ['true']},
-                {'Name': 'processor-info.supported-architecture', 'Values': [architecture]}
-            ]            
-            if instance_type != 'all':
-                filters.append({
-                    'Name': 'instance-type', 'Values': [f"{instance_type}.*"]
-                })
+        """Current-generation sizes for an architecture, optionally limited to one family ('all' for every family)"""
+        sizes = [
+            {'instanceType': name, 'instanceFamily': name.split('.')[0]}
+            for name, detail in load_instance_types(self.region).items()
+            if detail.get('CurrentGeneration')
+            and architecture in detail['ProcessorInfo']['SupportedArchitectures']
+            and instance_type in ('all', name.split('.')[0])
+        ]
+        return sorted(sizes, key=lambda x: x['instanceType'])
 
-            instance_sizes = []
-
-            # Use paginator instead of manual pagination for better efficiency
-            paginator = self._boto3_client.get_paginator('describe_instance_types')
-            page_iterator = paginator.paginate(
-                Filters=filters,
-                # Use PaginationConfig to limit page size for more responsive results
-                PaginationConfig={'PageSize': 100}
-            )
-
-            # Process pages more efficiently
-            for page in page_iterator:
-                for i in page['InstanceTypes']:
-                    # Extract only the fields we need (data minimization)
-                    insType = i['InstanceType']
-                    instance_sizes.append({
-                        'instanceType': insType,
-                        'instanceFamily': insType.split('.')[0]
-                    })
-            
-            # Sort results for consistent ordering
-            instance_sizes.sort(key=lambda x: x['instanceType'])
-
-            # Log performance metrics
-            elapsed_time = time.time() - start_time
-            logger.debug(f"Found {len(instance_sizes)} available sizes for the {instance_type} instance type in {elapsed_time:.2f}s")
-
-            return instance_sizes
-
-        except Exception as ex:
-            logger.error(f"Failed to get instance types: {str(ex)}")
-            if isinstance(ex, boto3.exceptions.Boto3Error):
-                raise EC2ServiceError(str(ex), error_code=ex.__class__.__name__)
-            raise EC2ServiceError(f"Failed to get instance types: {str(ex)}")
-
-    @timed_lru_cache(seconds=3600, maxsize=128)  # Cache for 1 hour since details may change
     def get_instance_detail(self, instance_type: str) -> Dict[str, Any]:
-        """Get detailed information about an EC2 instance type"""
-        try:
-            resp = self._boto3_client.describe_instance_types(
-                InstanceTypes=[instance_type]
-            )
-            instances = resp.get('InstanceTypes', [])
-            
-            if not instances:
-                logger.warning(f"Instance type not found: {instance_type}")
-                raise EC2ServiceError(f"Instance type {instance_type} not found", error_code="NOT_FOUND")
-                
-            return instances[0]
-
-        except Exception as ex:
-            logger.error(f"Failed to get instance details: {str(ex)}")
-            if isinstance(ex, boto3.exceptions.Boto3Error):
-                raise EC2ServiceError(str(ex), error_code=ex.__class__.__name__)
-            raise EC2ServiceError(f"Failed to get instance details: {str(ex)}")
+        """DescribeInstanceTypes entry for one instance type"""
+        detail = load_instance_types(self.region).get(instance_type)
+        if detail is None:
+            raise EC2ServiceError(f"Instance type {instance_type} not found in {self.region}", error_code="NOT_FOUND")
+        return detail
 
 
 class PricingClient:

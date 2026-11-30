@@ -6,22 +6,30 @@
             "api_gateway_stage": "dev",
             "autogen_policy": false,
             "iam_policy_file": "policy-dev.json",
-            "environment_variables": {              
+            "environment_variables": {
                 "APP_TABLE_NAME": "quicklook-app-xxx-xxx",
                 "CN_ROLE_ARN": "arn:aws-cn:iam::123456789012:role/your-china-role",
                 "ENV_LOG_LEVEL": "DEBUG",
-                "OTHER_CONFIG": "prod-value"        
-            }  
+                "OTHER_CONFIG": "prod-value"
+            },
+            "lambda_functions": {
+                "sync_instance_types": {
+                    "manage_iam_role": false,
+                    "iam_role_arn": "arn:aws:iam::123456789012:role/ec2-quicklook-dev-api_handler",
+                    "lambda_timeout": 300,
+                    "lambda_memory_size": 512
+                }
+            }
         },
         "beta": {
             "api_gateway_stage": "beta",
             "autogen_policy": false,
             "iam_policy_file": "policy-beta.json",
-            "environment_variables": {              
+            "environment_variables": {
                 "APP_TABLE_NAME": "quicklook-app-xxx-xxx",
                 "CN_ROLE_ARN": "arn:aws-cn:iam::123456789012:role/your-china-role",
-                "ENV_LOG_LEVEL": "INFO"     
-            }  
+                "ENV_LOG_LEVEL": "INFO"
+            }
         },
         "prod": {
             "api_gateway_stage": "prod",
@@ -32,13 +40,15 @@
                 "domain_name": "api.example.com",
                 "security_policy": "TLS 1.2|TLS 1.0",
                 "certificate_arn": "arn:aws:acm:example.com",
-                "url_prefixes": ["foo", "bar"],
+                "url_prefixes": [
+                    "foo",
+                    "bar"
+                ],
                 "tags": {
                     "key": "tag1",
                     "key1": "tag2"
                 }
-            }                      
+            }
         }
-
     }
 }
