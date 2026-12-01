@@ -23,6 +23,12 @@ VOLUME_SIZE_LIMITS_GIB = {
 }
 
 
+def single_az_volume_products(price_list: List[str]) -> List[str]:
+    """Drop multi-AZ EBS products (ebsAzConfiguration=multi-az-*); China regions omit the attribute"""
+    return [item for item in price_list
+            if ast.literal_eval(item)['product']['attributes'].get('ebsAzConfiguration', 'single-az') == 'single-az']
+
+
 def validate_volume_size(volume_type: str, size: str) -> int:
     """Volume size as an integer within the type's range; raises INVALID_PARAMS otherwise"""
     low, high = VOLUME_SIZE_LIMITS_GIB.get(volume_type, (1, None))
@@ -379,7 +385,7 @@ class PricingClient:
                 Filters=filters
             )
 
-            price_list = result.get('PriceList', [])
+            price_list = single_az_volume_products(result.get('PriceList', []))
             if len(price_list) != 1:
                 logger.warning("Invalid parameter combination for product volume")
                 raise PricingServiceError('Invalid parameter combination', error_code="INVALID_PARAMS")

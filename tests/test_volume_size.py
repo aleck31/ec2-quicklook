@@ -14,3 +14,11 @@ def test_volume_size_follows_type_limits(volume_type, size, ok):
         with pytest.raises(sdk.PricingServiceError) as err:
             sdk.validate_volume_size(volume_type, size)
         assert err.value.error_code == 'INVALID_PARAMS'
+
+
+def test_single_az_volume_product_is_picked():
+    def product(az):
+        attributes = {'volumeApiName': 'gp3'} if az is None else {'volumeApiName': 'gp3', 'ebsAzConfiguration': az}
+        return str({'product': {'attributes': attributes}})
+    assert sdk.single_az_volume_products([product('single-az'), product('multi-az-1')]) == [product('single-az')]
+    assert sdk.single_az_volume_products([product(None)]) == [product(None)]
