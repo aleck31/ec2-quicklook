@@ -13,24 +13,28 @@
         <select id="region" v-model="form.region" :disabled="!regions.length" @change="loadFamilies" required><option v-for="region in regions" :key="region.code" :value="region.code">[[ regionLabel(region.code) ]]</option></select>
         <label for="category">Category</label>
         <select id="category" v-model="form.category" @change="changeCategory" :disabled="familyLoading || !categoryOptions.length" required><option v-for="category in categoryOptions" :key="category.category" :value="category.category">[[ categoryLabel(category) ]]</option></select>
-        <div class="field-label"><label id="family-label" for="family">Family</label><p class="help">Architecture: <output id="architecture" for="family" aria-label="Architecture">[[ form.arch || '—' ]]</output></p></div>
-        <div class="picker" ref="picker">
-          <button id="family" type="button" role="combobox" class="picker-button" aria-haspopup="listbox" aria-controls="family-list" :aria-expanded="String(pickerOpen)" :aria-activedescendant="pickerOpen && activeFamily ? optionId(activeFamily) : null" aria-labelledby="family-label family-value" aria-describedby="family-status" :disabled="familyLoading || !categoryFamilies.length" @click="togglePicker" @keydown="pickerKey" @blur="closePicker">
-            <span id="family-value" class="picker-value" :class="familyClass(selectedFamily)"><span v-if="selectedFamily" class="mark" aria-hidden="true"></span>[[ selectedFamily ? selectedFamily.name : 'Choose a family' ]]<span class="visually-hidden">[[ familyStatus(selectedFamily) ]]</span></span>
-          </button>
-          <ul v-show="pickerOpen" id="family-list" ref="pickerList" class="picker-list" role="listbox" aria-labelledby="family-label" @mousedown.prevent>
-            <template v-for="group in familyGroups" :key="group.name">
-              <li role="presentation" class="picker-group">[[ group.name ]]</li>
-              <li v-for="family in group.families" :key="family.name" :id="optionId(family.name)" role="option" :aria-selected="String(family.name === form.family)" :class="[familyClass(family), { active: family.name === activeFamily }]" @mousedown.prevent="chooseFamily(family.name)" @mousemove="activeFamily = family.name"><span class="mark" aria-hidden="true"></span>[[ family.name ]]<span v-if="familyNote(family)" class="note">[[ familyNote(family) ]]</span><span class="visually-hidden">[[ familyStatus(family) ]]</span></li>
-            </template>
-          </ul>
+        <div class="fields pair">
+          <div><label id="family-label" for="family">Family</label>
+          <div class="picker" ref="picker">
+            <button id="family" type="button" role="combobox" class="picker-button" aria-haspopup="listbox" aria-controls="family-list" :aria-expanded="String(pickerOpen)" :aria-activedescendant="pickerOpen && activeFamily ? optionId(activeFamily) : null" aria-labelledby="family-label family-value" aria-describedby="family-status" :disabled="familyLoading || !categoryFamilies.length" @click="togglePicker" @keydown="pickerKey" @blur="closePicker">
+              <span id="family-value" class="picker-value" :class="familyClass(selectedFamily)"><span v-if="selectedFamily" class="mark" aria-hidden="true"></span>[[ selectedFamily ? selectedFamily.name : 'Choose a family' ]]<span class="visually-hidden">[[ familyStatus(selectedFamily) ]]</span></span>
+            </button>
+            <ul v-show="pickerOpen" id="family-list" ref="pickerList" class="picker-list" role="listbox" aria-labelledby="family-label" @mousedown.prevent>
+              <template v-for="group in familyGroups" :key="group.name">
+                <li role="presentation" class="picker-group">[[ group.name ]]</li>
+                <li v-for="family in group.families" :key="family.name" :id="optionId(family.name)" role="option" :aria-selected="String(family.name === form.family)" :class="[familyClass(family), { active: family.name === activeFamily }]" @mousedown.prevent="chooseFamily(family.name)" @mousemove="activeFamily = family.name"><span class="mark" aria-hidden="true"></span>[[ family.name ]]<span v-if="familyNote(family)" class="note">[[ familyNote(family) ]]</span><span class="visually-hidden">[[ familyStatus(family) ]]</span></li>
+              </template>
+            </ul>
+          </div>
+          </div>
+          <div><label for="size">Instance size</label>
+          <select id="size" v-model="form.size" :disabled="sizesLoading || !sizes.length" required aria-describedby="size-status"><option value="" disabled>Choose a size</option><option v-for="size in sizes" :key="size.instanceType" :value="size.instanceType">[[ size.instanceType ]]</option></select>
+          </div>
         </div>
-        <p v-if="categoryFamilies.length" class="help picker-legend" aria-hidden="true"><span class="mark rec"></span>Recommended<span class="mark legacy"></span>Legacy</p>
+        <p class="help picker-legend"><span v-if="categoryFamilies.length" class="legend-marks" aria-hidden="true"><span class="mark rec"></span>Recommended<span class="mark legacy"></span>Legacy</span><span class="arch">Architecture: <output id="architecture" for="family" aria-label="Architecture">[[ form.arch || '—' ]]</output></span></p>
         <p v-show="familyLoading" id="family-status" class="help" role="status">Loading instance families…</p>
         <div v-if="catalogError" class="alert error" role="alert"><p>Could not load instance families for [[ form.region ]].</p><button type="button" @click="loadFamilies">Retry instance options</button></div>
         <p v-else-if="!familyLoading && catalogReady && !categoryFamilies.length" class="alert" role="status">No families returned for this category in [[ form.region ]]. Choose another category or region.</p>
-        <label for="size">Instance size</label>
-        <select id="size" v-model="form.size" :disabled="sizesLoading || !sizes.length" required aria-describedby="size-status"><option value="" disabled>Choose a size</option><option v-for="size in sizes" :key="size.instanceType" :value="size.instanceType">[[ size.instanceType ]]</option></select>
         <p v-show="sizesLoading" id="size-status" class="help" role="status">Loading sizes for [[ form.family ]]…</p>
         <div v-if="sizesError" class="alert error" role="alert"><p>Could not load sizes for [[ form.family ]] in [[ form.region ]].</p><button type="button" @click="loadSizes">Retry sizes</button></div>
         <p v-else-if="catalogReady && !catalogError && !catalogLoading && form.family && !sizes.length" class="alert" role="status">No sizes returned for [[ form.family ]] in [[ form.region ]]. Choose another family or region.</p>
@@ -66,8 +70,7 @@
           <div><strong>[[ quote.instance.hardwareSpecs.networkPerformance ]]</strong><span>Network</span></div>
           <div><strong>[[ quote.instance.instanceStorage.description ]]</strong><span>Instance storage</span></div>
         </div>
-        <p v-if="quote.instance" class="help">EC2 price effective [[ effectiveDate(quote.instance) ]]</p>
-        <p v-if="quote.volume" class="help">EBS price effective [[ effectiveDate(quote.volume) ]]</p>
+        <p v-if="effectiveLine(quote)" class="help">[[ effectiveLine(quote) ]]</p>
         <div class="actions"><button type="button" class="primary" @click="addComparison" :disabled="!canAdd">[[ inComparison ? 'Added to comparison' : 'Add to comparison' ]]</button><a class="buttonlink" :href="detailUrl(quote.config)" @click="openDetail">View specifications</a></div>
         <p v-if="comparison.length >= 8 && !inComparison" class="help">Comparison is full. Remove a configuration to add another.</p>
       </template>

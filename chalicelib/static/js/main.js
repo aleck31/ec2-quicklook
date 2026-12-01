@@ -31,7 +31,7 @@ QuickLook.mount({
     categoryFamilies() { return this.families.filter(family => this.familyCategory(family) === this.form.category); },
     selectedFamily() { return this.categoryFamilies.find(family => family.name === this.form.family); },
     familyGroups() {
-      const vendors = ['Intel', 'AMD', 'AWS'];
+      const vendors = ['AWS', 'Intel', 'AMD'];
       const names = [...new Set(this.categoryFamilies.map(family => family.vendor))];
       names.sort((a, b) => {
         const rank = vendor => vendors.includes(vendor) ? vendors.indexOf(vendor) : vendors.length;
@@ -39,7 +39,7 @@ QuickLook.mount({
       });
       return names.map(vendor => ({
         name: vendor === 'AWS' ? 'AWS Graviton' : vendor || 'Other processors',
-        families: this.categoryFamilies.filter(family => family.vendor === vendor).sort((a, b) => this.familyRank(a) - this.familyRank(b) || a.name.localeCompare(b.name, undefined, { numeric: true }))
+        families: this.categoryFamilies.filter(family => family.vendor === vendor).sort((a, b) => this.familyRank(a) - this.familyRank(b) || this.familyGeneration(b) - this.familyGeneration(a) || a.name.localeCompare(b.name, undefined, { numeric: true }))
       }));
     },
     volumeLimit() { return this.volumeLimits[this.form.voltype] || [1, null]; },
@@ -95,6 +95,11 @@ QuickLook.mount({
       const instance = quote.instance.listPrice.pricePerUnit, volume = quote.volume.listPrice.pricePerUnit;
       return instance.currency === volume.currency ? instance.value + volume.value : null;
     },
+    effectiveLine(quote) {
+      const ec2 = quote.instance && this.effectiveDate(quote.instance), ebs = quote.volume && this.effectiveDate(quote.volume);
+      if (ec2 && ebs) return ec2 === ebs ? `EC2 and EBS prices effective ${ec2}` : `Prices effective: EC2 ${ec2} · EBS ${ebs}`;
+      return ec2 ? `EC2 price effective ${ec2}` : ebs ? `EBS price effective ${ebs}` : '';
+    },
     effectiveDate(product) { return product?.listPrice?.effectiveDate?.slice(0, 10) || 'Unavailable'; },
     regionLabel(code) { const region = this.regions.find(region => region.code === code); return region?.name ? `${code} — ${region.name}` : code; },
     operationLabel(code) { return this.operations.find(operation => operation.operation === code)?.platform || code; },
@@ -119,7 +124,9 @@ QuickLook.mount({
     },
     familyCategory(family) { return this.categories.some(category => category.category === family.category) ? family.category : 'other'; },
     categoryLabel(category) { return category.description ? `${category.display_name} — ${category.description}` : category.display_name; },
-    familyRank(family) { return family.retired ? 2 : family.currentGeneration ? 0 : 1; },
+    familyRank(family) { return family.retired ? 1 : 0; },
+    // Generation is the number after the series letters: m9gd -> 9, u7in-16tb -> 7, u-6tb1 -> 0
+    familyGeneration(family) { return Number(family.name.match(/^[a-z]+(\d+)/)?.[1] || 0); },
     familyClass(family) { return family ? { rec: family.currentGeneration && !family.retired, legacy: family.retired } : {}; },
     familyStatus(family) { return !family ? '' : family.retired ? ', legacy' : family.currentGeneration ? ', recommended' : ''; },
     // The vendor is already the group heading; keep only what the note adds (storage, GPU, Graviton generation)
