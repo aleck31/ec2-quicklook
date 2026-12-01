@@ -32,6 +32,7 @@ class VolumeProductParams(TypedDict):
     region: str  # AWS region code
     type: str   # Volume type (e.g., 'gp3')
     size: str   # Volume size in GB
+    az: NotRequired[Literal['single-az', 'multi-az-1']]  # EBS AZ configuration, defaults to single-az
     option: NotRequired[Literal['OnDemand']]  # Market option, defaults to 'OnDemand'
 
 # Type hints for responses

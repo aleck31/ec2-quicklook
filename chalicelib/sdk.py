@@ -23,10 +23,14 @@ VOLUME_SIZE_LIMITS_GIB = {
 }
 
 
-def single_az_volume_products(price_list: List[str]) -> List[str]:
-    """Drop multi-AZ EBS products (ebsAzConfiguration=multi-az-*); China regions omit the attribute"""
+# Volume types with a Multi-AZ price (ebsAzConfiguration=multi-az-1); not offered in every region
+MULTI_AZ_VOLUME_TYPES = ('gp3', 'io2')
+
+
+def volume_products_for_az(price_list: List[str], az: str = 'single-az') -> List[str]:
+    """Keep EBS products of one AZ configuration; China regions omit the attribute and are single-AZ"""
     return [item for item in price_list
-            if ast.literal_eval(item)['product']['attributes'].get('ebsAzConfiguration', 'single-az') == 'single-az']
+            if ast.literal_eval(item)['product']['attributes'].get('ebsAzConfiguration', 'single-az') == az]
 
 
 def validate_volume_size(volume_type: str, size: str) -> int:
@@ -385,7 +389,10 @@ class PricingClient:
                 Filters=filters
             )
 
-            price_list = single_az_volume_products(result.get('PriceList', []))
+            az = params.get('az', 'single-az')
+            price_list = volume_products_for_az(result.get('PriceList', []), az)
+            if not price_list and az != 'single-az':
+                raise PricingServiceError(f"Multi-AZ {params['type']} isn't offered in {params['region']}", error_code="NOT_FOUND")
             if len(price_list) != 1:
                 logger.warning("Invalid parameter combination for product volume")
                 raise PricingServiceError('Invalid parameter combination', error_code="INVALID_PARAMS")
@@ -401,6 +408,7 @@ class PricingClient:
                     'storageMedia': attributes['storageMedia'],
                     'introduceUrl': f"{VOLUME_TYPE_URL}#{params['type']}",
                     'usagetype': attributes['usagetype'],
+                    'azConfiguration': az,
                 },
                 'productSpecs': {
                     'maxThroughputvolume': attributes['maxThroughputvolume'],
@@ -439,4 +447,6 @@ class PricingClient:
             logger.error(f"Failed to get volume product data: {str(ex)}")
             if isinstance(ex, boto3.exceptions.Boto3Error):
                 raise PricingServiceError(str(ex), error_code=ex.__class__.__name__)
+            if isinstance(ex, PricingServiceError):
+                raise
             raise PricingServiceError(f"Failed to get volume product data: {str(ex)}")

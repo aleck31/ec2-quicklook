@@ -16,9 +16,12 @@ def test_volume_size_follows_type_limits(volume_type, size, ok):
         assert err.value.error_code == 'INVALID_PARAMS'
 
 
-def test_single_az_volume_product_is_picked():
+def test_volume_product_matches_az_configuration():
     def product(az):
         attributes = {'volumeApiName': 'gp3'} if az is None else {'volumeApiName': 'gp3', 'ebsAzConfiguration': az}
         return str({'product': {'attributes': attributes}})
-    assert sdk.single_az_volume_products([product('single-az'), product('multi-az-1')]) == [product('single-az')]
-    assert sdk.single_az_volume_products([product(None)]) == [product(None)]
+    both = [product('single-az'), product('multi-az-1')]
+    assert sdk.volume_products_for_az(both) == [product('single-az')]
+    assert sdk.volume_products_for_az(both, 'multi-az-1') == [product('multi-az-1')]
+    assert sdk.volume_products_for_az([product(None)]) == [product(None)]
+    assert sdk.volume_products_for_az([product(None)], 'multi-az-1') == []

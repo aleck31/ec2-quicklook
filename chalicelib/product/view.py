@@ -85,7 +85,11 @@ def get_product_volume() -> Response:
         # Only add optional parameters if they have non-empty values
         if query.get('option'):
             params['option'] = query['option']
-            
+        if query.get('az'):
+            if query['az'] not in ('single-az', 'multi-az-1'):
+                raise PricingServiceError('az must be single-az or multi-az-1', error_code='INVALID_PARAMS')
+            params['az'] = query['az']
+
         resp = pclient.get_product_volume(params)
         return Response(
             body=resp,

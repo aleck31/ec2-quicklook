@@ -4,8 +4,9 @@ QuickLook.mount({
   data() {
     return {
       pickerOpen: false, activeFamily: '', typeahead: '', typeaheadAt: 0,
+      multiAzTypes: JSON.parse(document.querySelector('#app').dataset.multiAzTypes || '[]'),
       volumeLimits: JSON.parse(document.querySelector('#app').dataset.volumeLimits || '{}'),
-      form: { region: document.querySelector('#app').dataset.region || 'us-east-1', category: 'general', arch: '', family: '', size: '', operation: 'RunInstances', voltype: 'gp3', volsize: 60 },
+      form: { region: document.querySelector('#app').dataset.region || 'us-east-1', category: 'general', arch: '', family: '', size: '', operation: 'RunInstances', voltype: 'gp3', volsize: 60, multiAz: false },
       regions: [], operations: [], voltypes: [], categories: [], families: [], sizes: [],
       metadataLoading: false, metadataErrors: [], familyLoading: false, sizesLoading: false, sizesError: false, catalogError: false, catalogReady: false,
       pricing: false, quote: null, comparison: [], notice: '', toast: '', familyChange: '', lastEstimate: null, catalogRevision: 0, sizeRevision: 0, priceRevision: 0,
@@ -42,6 +43,7 @@ QuickLook.mount({
         families: this.categoryFamilies.filter(family => family.vendor === vendor).sort((a, b) => this.familyRank(a) - this.familyRank(b) || this.familyGeneration(b) - this.familyGeneration(a) || a.name.localeCompare(b.name, undefined, { numeric: true }))
       }));
     },
+    multiAzAvailable() { return this.multiAzTypes.includes(this.form.voltype); },
     volumeLimit() { return this.volumeLimits[this.form.voltype] || [1, null]; },
     volumeSizeValid() {
       const [low, high] = this.volumeLimit, size = this.form.volsize;
@@ -78,6 +80,7 @@ QuickLook.mount({
     canAdd() { return this.complete && this.total !== null && !this.stale && !this.pricing && !this.inComparison && this.comparison.length < 8; }
   },
   watch: {
+    'form.voltype'() { if (!this.multiAzAvailable) this.form.multiAz = false; },
     form: { deep: true, handler() {
       if (this.pricing) { this.cancelPrice(false); this.notice = 'Configuration changed. Get price to update the estimate.'; }
       this.saveSession();
@@ -104,7 +107,8 @@ QuickLook.mount({
       return value && ['region', 'arch', 'family', 'size', 'operation', 'voltype'].every(key => typeof value[key] === 'string') && Number.isInteger(value.volsize) && value.volsize > 0;
     },
     validQuote(value) { return value && this.validConfig(value.config) && (QuickLook.validPrice(value.instance) || QuickLook.validPrice(value.volume)); },
-    identity(config) { return JSON.stringify(['region', 'arch', 'family', 'size', 'operation', 'voltype', 'volsize'].map(key => config[key])); },
+    identity(config) { return JSON.stringify(['region', 'arch', 'family', 'size', 'operation', 'voltype', 'volsize'].map(key => config[key]).concat(Boolean(config.multiAz))); },
+    volumeLabel(config) { return config.multiAz ? `${config.voltype} Multi-AZ` : config.voltype; },
     productMoney(product) { return QuickLook.validPrice(product) ? this.money(product.listPrice.pricePerUnit) : 'Unavailable'; },
     quoteTotal(quote) {
       if (!QuickLook.validPrice(quote?.instance) || !QuickLook.validPrice(quote?.volume)) return null;
@@ -289,7 +293,8 @@ QuickLook.mount({
       this.pricing = false;
       if (announce) this.notice = 'Price request cancelled.';
     },
-    priceError(error, component) {
+    priceError(error, component, config) {
+      if (component === 'EBS' && error.code === 'NOT_FOUND' && config?.multiAz) return `Multi-AZ ${config.voltype} isn't offered in ${config.region}. Clear Multi-AZ or choose another region.`;
       return error.code === 'NOT_FOUND' || error.status === 404
         ? `No ${component} price returned for this configuration. Choose another ${component === 'EC2' ? 'operating system, instance size or region' : 'volume type or region'}.`
         : `Could not get the ${component} price. Your configuration is kept. Please retry.`;
@@ -297,7 +302,7 @@ QuickLook.mount({
     async fetchComponent(component, config, signal) {
       const params = component === 'instance'
         ? { region: config.region, typesize: config.size, op: config.operation }
-        : { region: config.region, type: config.voltype, size: config.volsize };
+        : { region: config.region, type: config.voltype, size: config.volsize, ...(config.multiAz ? { az: 'multi-az-1' } : {}) };
       const product = await QuickLook.request(`product/${component}`, params, signal);
       if (!QuickLook.validPrice(product)) {
         const error = new Error('No price'); error.code = 'NOT_FOUND'; throw error;
@@ -327,7 +332,7 @@ QuickLook.mount({
       results.forEach((result, index) => {
         const component = index === 0 ? 'instance' : 'volume';
         if (result.status === 'fulfilled') quote[component] = result.value;
-        else quote[`${component}Error`] = this.priceError(result.reason, index === 0 ? 'EC2' : 'EBS');
+        else quote[`${component}Error`] = this.priceError(result.reason, index === 0 ? 'EC2' : 'EBS', config);
       });
       this.quote = quote;
       this.rememberEstimate(quote);
@@ -352,7 +357,7 @@ QuickLook.mount({
         this.rememberEstimate(quote);
         this.notice = 'Price loaded.';
       } catch (error) {
-        if (revision === this.priceRevision) { quote[`${component}Error`] = this.priceError(error, component === 'instance' ? 'EC2' : 'EBS'); this.notice = 'Price is still unavailable.'; }
+        if (revision === this.priceRevision) { quote[`${component}Error`] = this.priceError(error, component === 'instance' ? 'EC2' : 'EBS', quote.config); this.notice = 'Price is still unavailable.'; }
       } finally { if (revision === this.priceRevision) this.pricing = false; }
     },
     addComparison() {
@@ -371,7 +376,7 @@ QuickLook.mount({
         case 'region': return this.regionLabel(item.config.region);
         case 'operation': return `${this.operationLabel(item.config.operation)} / ${item.config.arch}`;
         case 'instance': return this.productMoney(item.instance);
-        case 'volume': return `${item.config.voltype} · ${item.config.volsize} GiB · ${this.productMoney(item.volume)}`;
+        case 'volume': return `${this.volumeLabel(item.config)} · ${item.config.volsize} GiB · ${this.productMoney(item.volume)}`;
         case 'total': return this.money({ currency: item.instance.listPrice.pricePerUnit.currency, value: this.quoteTotal(item) });
         case 'cpu': return `${item.instance.hardwareSpecs.vcpu} / ${item.instance.hardwareSpecs.memory}`;
         case 'network': return item.instance.hardwareSpecs.networkPerformance;

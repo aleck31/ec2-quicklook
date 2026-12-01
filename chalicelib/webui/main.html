@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %} - prices{% endblock %}
 {% block content %}
-<div id="app" v-cloak data-region="{{ region | e }}" data-volume-limits="{{ volumeLimits | e }}">
+<div id="app" v-cloak data-region="{{ region | e }}" data-volume-limits="{{ volumeLimits | e }}" data-multi-az-types="{{ multiAzTypes | e }}">
   <h1 class="visually-hidden">EC2 prices and comparison</h1>
   <div class="workspace">
     <section class="panel config" aria-labelledby="config-title">
@@ -44,7 +44,8 @@
         <fieldset><legend>EBS volume</legend><div class="fields">
           <div><label for="voltype">Volume type</label><select id="voltype" v-model="form.voltype" :disabled="!voltypes.length" required><option v-for="type in voltypes" :key="type">[[ type ]]</option></select></div>
           <div><label for="volsize">Size (GiB)</label><input id="volsize" v-model.number="form.volsize" type="number" :min="volumeLimit[0]" :max="volumeLimit[1]" step="1" required aria-describedby="volsize-help" :aria-invalid="!volumeSizeValid"><p id="volsize-help" class="help" :class="{'field-error': !volumeSizeValid}">[[ volumeSizeHelp ]]</p></div>
-        </div></fieldset>
+        </div>
+        <label v-if="multiAzAvailable" class="check"><input type="checkbox" v-model="form.multiAz"> Multi-AZ volume <span class="help">(not offered in every region)</span></label></fieldset>
         <button class="primary getprice" type="submit" :disabled="!canRequest">[[ pricing ? 'Getting price…' : 'Get price' ]]</button>
         <p class="help">On-demand · shared tenancy · 730 hours/month</p>
       </form>
@@ -60,7 +61,7 @@
         <p class="price">[[ total === null ? 'Total unavailable' : money({currency: quote.instance.listPrice.pricePerUnit.currency, value: total}) ]] <small v-if="total !== null">/ month</small><span v-if="priceChange !== null" class="change" :class="priceChange > 0 ? 'up' : 'down'"><span aria-hidden="true">[[ priceChangeText ]]<svg class="arrow" :class="{ down: priceChange < 0 }" viewBox="0 0 10 12" focusable="false"><path d="M5 11V1.5M1.5 5 5 1.5 8.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="visually-hidden">[[ priceChangeText ]] [[ priceChange > 0 ? 'higher' : 'lower' ]] than the previous estimate</span></span></p>
         <dl class="breakdown">
           <div><dt>EC2 · 730 hours</dt><dd>[[ productMoney(quote.instance) ]]</dd></div>
-          <div><dt>EBS · [[ quote.config.voltype ]] · [[ quote.config.volsize ]] GiB</dt><dd>[[ productMoney(quote.volume) ]]</dd></div>
+          <div><dt>EBS · [[ volumeLabel(quote.config) ]] · [[ quote.config.volsize ]] GiB</dt><dd>[[ productMoney(quote.volume) ]]</dd></div>
         </dl>
         <div v-if="quote.instanceError" class="alert error" role="alert"><p>[[ quote.instanceError ]]</p><button type="button" @click="retryComponent('instance')" :disabled="pricing || stale">Retry EC2 price</button></div>
         <div v-if="quote.volumeError" class="alert error" role="alert"><p>[[ quote.volumeError ]]</p><button type="button" @click="retryComponent('volume')" :disabled="pricing || stale">Retry EBS price</button></div>
