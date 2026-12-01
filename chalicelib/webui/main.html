@@ -9,12 +9,12 @@
       <p v-if="metadataLoading" role="status">Loading configuration options…</p>
       <div v-if="metadataError" class="alert error" role="alert"><p>Could not load [[ metadataError ]]. Your other selections are kept.</p><button type="button" @click="loadMetadata">Retry options</button></div>
       <form @submit.prevent="getPrice" ref="form">
-        <label for="region">Region</label>
+        <label for="region">Region<span v-if="regions.length" class="count"> ([[ regions.length ]])</span></label>
         <select id="region" v-model="form.region" :disabled="!regions.length" @change="loadFamilies" required><option v-for="region in regions" :key="region.code" :value="region.code">[[ regionLabel(region.code) ]]</option></select>
         <label for="category">Category</label>
         <select id="category" v-model="form.category" @change="changeCategory" :disabled="familyLoading || !categoryOptions.length" required><option v-for="category in categoryOptions" :key="category.category" :value="category.category">[[ categoryLabel(category) ]]</option></select>
         <div class="fields pair">
-          <div><label id="family-label" for="family">Family</label>
+          <div><label id="family-label" for="family">Family<span v-if="categoryFamilies.length && !familyLoading" class="count"> ([[ categoryFamilies.length ]])</span></label>
           <div class="picker" ref="picker">
             <button id="family" type="button" role="combobox" class="picker-button" aria-haspopup="listbox" aria-controls="family-list" :aria-expanded="String(pickerOpen)" :aria-activedescendant="pickerOpen && activeFamily ? optionId(activeFamily) : null" aria-labelledby="family-label family-value" aria-describedby="family-status" :disabled="familyLoading || !categoryFamilies.length" @click="togglePicker" @keydown="pickerKey" @blur="closePicker">
               <span id="family-value" class="picker-value" :class="familyClass(selectedFamily)"><span v-if="selectedFamily" class="mark" aria-hidden="true"></span>[[ selectedFamily ? selectedFamily.name : 'Choose a family' ]]<span class="visually-hidden">[[ familyStatus(selectedFamily) ]]</span></span>
@@ -27,7 +27,7 @@
             </ul>
           </div>
           </div>
-          <div><label for="size">Instance size</label>
+          <div><label for="size">Instance size<span v-if="sizes.length && !sizesLoading" class="count"> ([[ sizes.length ]])</span></label>
           <select id="size" v-model="form.size" :disabled="sizesLoading || !sizes.length" required aria-describedby="size-status"><option value="" disabled>Choose a size</option><option v-for="size in sizes" :key="size.instanceType" :value="size.instanceType">[[ size.instanceType ]]</option></select>
           </div>
         </div>

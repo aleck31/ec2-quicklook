@@ -163,3 +163,4 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.875rem;max-height:25r
 .toast-close{flex:none;min-height:2.25rem;min-width:2.25rem;padding:0;border:0;background:transparent;color:#fff;font-size:1.4rem;line-height:1}
 .toast-close:hover:enabled{background:rgba(255,255,255,.12)}
 @media(min-width:992px){.toast{left:auto;right:1.5rem;bottom:1.5rem;margin:0}}
+label .count{font-weight:400;color:var(--muted)}
