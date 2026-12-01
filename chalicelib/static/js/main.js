@@ -96,9 +96,10 @@ QuickLook.mount({
       return instance.currency === volume.currency ? instance.value + volume.value : null;
     },
     effectiveLine(quote) {
-      const ec2 = quote.instance && this.effectiveDate(quote.instance), ebs = quote.volume && this.effectiveDate(quote.volume);
-      if (ec2 && ebs) return ec2 === ebs ? `EC2 and EBS prices effective ${ec2}` : `Prices effective: EC2 ${ec2} · EBS ${ebs}`;
-      return ec2 ? `EC2 price effective ${ec2}` : ebs ? `EBS price effective ${ebs}` : '';
+      const parts = [];
+      if (quote.instance) parts.push(`EC2 price effective ${this.effectiveDate(quote.instance)}`);
+      if (quote.volume) parts.push(`EBS price effective ${this.effectiveDate(quote.volume)}`);
+      return parts.join(' · ');
     },
     effectiveDate(product) { return product?.listPrice?.effectiveDate?.slice(0, 10) || 'Unavailable'; },
     regionLabel(code) { const region = this.regions.find(region => region.code === code); return region?.name ? `${code} — ${region.name}` : code; },
