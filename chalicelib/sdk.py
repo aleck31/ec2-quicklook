@@ -296,6 +296,8 @@ class PricingClient:
             )
 
             price_list = result.get('PriceList', [])
+            if not price_list:
+                raise PricingServiceError(f"No price listed for {params['typesize']} in {params['region']}", error_code="NOT_FOUND")
             if len(price_list) != 1:
                 logger.warning("Invalid parameter combination for product instance")
                 raise PricingServiceError('Invalid parameter combination', error_code="INVALID_PARAMS")
@@ -379,6 +381,8 @@ class PricingClient:
             logger.error(f"Failed to get instance product data: {str(ex)}")
             if isinstance(ex, boto3.exceptions.Boto3Error):
                 raise PricingServiceError(str(ex), error_code=ex.__class__.__name__)
+            if isinstance(ex, PricingServiceError):
+                raise
             raise PricingServiceError(f"Failed to get instance product data: {str(ex)}")
 
     def get_product_volume(self, params: VolumeProductParams) -> ProductResponse:
