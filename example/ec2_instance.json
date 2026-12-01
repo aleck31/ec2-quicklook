@@ -12,78 +12,78 @@
                 {
                     "name": "m4",
                     "architecture": "x86_64",
-                    "note": "Intel",
+                    "note": "Haswell",
                     "retired": true
                 },
                 {
                     "name": "m5",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Skylake"
                 },
                 {
                     "name": "m5d",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "m5n",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Network optimized"
                 },
                 {
                     "name": "m5zn",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "High frequency / Network optimized"
                 },
                 {
                     "name": "m5a",
                     "architecture": "x86_64",
-                    "note": "AMD"
+                    "note": "EPYC 7571"
                 },
                 {
                     "name": "m5ad",
                     "architecture": "x86_64",
-                    "note": "AMD"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "m6a",
                     "architecture": "x86_64",
-                    "note": "AMD"
+                    "note": "EPYC 7R13"
                 },
                 {
                     "name": "m7a",
                     "architecture": "x86_64",
-                    "note": "AMD"
+                    "note": "EPYC 9R14"
                 },
                 {
                     "name": "m6i",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Ice Lake"
                 },
                 {
                     "name": "m6in",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Network optimized"
                 },
                 {
                     "name": "m6id",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "m7i",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Sapphire Rapids"
                 },
                 {
                     "name": "m7i-flex",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Flex"
                 },
                 {
                     "name": "a1",
                     "architecture": "arm64",
-                    "note": "Graviton",
+                    "note": "Graviton (1st gen)",
                     "retired": true
                 },
                 {
@@ -94,7 +94,7 @@
                 {
                     "name": "m6gd",
                     "architecture": "arm64",
-                    "note": "Graviton2"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "m7g",
@@ -104,7 +104,7 @@
                 {
                     "name": "m7gd",
                     "architecture": "arm64",
-                    "note": "Graviton3"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "m8g",
@@ -114,105 +114,105 @@
                 {
                     "name": "m1",
                     "architecture": "x86_64",
-                    "note": "Intel / HDD",
+                    "note": "HDD",
                     "retired": true
                 },
                 {
                     "name": "m2",
                     "architecture": "x86_64",
-                    "note": "Intel / HDD",
+                    "note": "HDD",
                     "retired": true
                 },
                 {
                     "name": "m3",
                     "architecture": "x86_64",
-                    "note": "Intel / SSD",
+                    "note": "Ivy Bridge",
                     "retired": true
                 },
                 {
                     "name": "m5dn",
                     "architecture": "x86_64",
-                    "note": "Intel / NVMe SSD"
+                    "note": "Local NVMe SSD / Network optimized"
                 },
                 {
                     "name": "m6idn",
                     "architecture": "x86_64",
-                    "note": "Intel / NVMe SSD"
+                    "note": "Local NVMe SSD / Network optimized"
                 },
                 {
                     "name": "m8a",
                     "architecture": "x86_64",
-                    "note": "AMD"
+                    "note": "EPYC 9R45"
                 },
                 {
                     "name": "m8azn",
                     "architecture": "x86_64",
-                    "note": "AMD"
+                    "note": "High frequency / Network optimized"
                 },
                 {
                     "name": "m8gb",
                     "architecture": "arm64",
-                    "note": "Graviton"
+                    "note": "EBS optimized"
                 },
                 {
                     "name": "m8gd",
                     "architecture": "arm64",
-                    "note": "Graviton / NVMe SSD"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "m8gn",
                     "architecture": "arm64",
-                    "note": "Graviton"
+                    "note": "Network optimized"
                 },
                 {
                     "name": "m8i",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Granite Rapids"
                 },
                 {
                     "name": "m8i-flex",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Flex"
                 },
                 {
                     "name": "m8ib",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "EBS optimized"
                 },
                 {
                     "name": "m8id",
                     "architecture": "x86_64",
-                    "note": "Intel / NVMe SSD"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "m8idb",
                     "architecture": "x86_64",
-                    "note": "Intel / NVMe SSD"
+                    "note": "Local NVMe SSD / EBS optimized"
                 },
                 {
                     "name": "m8idn",
                     "architecture": "x86_64",
-                    "note": "Intel / NVMe SSD"
+                    "note": "Local NVMe SSD / Network optimized"
                 },
                 {
                     "name": "m8in",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Network optimized"
                 },
                 {
                     "name": "m8ine",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Network optimized"
                 },
                 {
                     "name": "m9g",
                     "architecture": "arm64",
-                    "note": "Graviton"
+                    "note": "Graviton5"
                 },
                 {
                     "name": "m9gd",
                     "architecture": "arm64",
-                    "note": "Graviton / NVMe SSD"
+                    "note": "Local NVMe SSD"
                 }
             ]
         },
@@ -224,63 +224,63 @@
                 {
                     "name": "c4",
                     "architecture": "x86_64",
-                    "note": "Intel",
+                    "note": "Haswell",
                     "retired": true
                 },
                 {
                     "name": "c5",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Skylake"
                 },
                 {
                     "name": "c5d",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "c5n",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Network optimized"
                 },
                 {
                     "name": "c5a",
                     "architecture": "x86_64",
-                    "note": "AMD"
+                    "note": "EPYC 7R32"
                 },
                 {
                     "name": "c5ad",
                     "architecture": "x86_64",
-                    "note": "AMD"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "c6a",
                     "architecture": "x86_64",
-                    "note": "AMD"
+                    "note": "EPYC 7R13"
                 },
                 {
                     "name": "c7a",
                     "architecture": "x86_64",
-                    "note": "AMD"
+                    "note": "EPYC 9R14"
                 },
                 {
                     "name": "c6i",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Ice Lake"
                 },
                 {
                     "name": "c6id",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "c6in",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Network optimized"
                 },
                 {
                     "name": "c7i",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Sapphire Rapids"
                 },
                 {
                     "name": "c6g",
@@ -290,12 +290,12 @@
                 {
                     "name": "c6gn",
                     "architecture": "arm64",
-                    "note": "Graviton2"
+                    "note": "Network optimized"
                 },
                 {
                     "name": "c6gd",
                     "architecture": "arm64",
-                    "note": "Graviton2"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "c7g",
@@ -305,12 +305,12 @@
                 {
                     "name": "c7gd",
                     "architecture": "arm64",
-                    "note": "Graviton3"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "c7gn",
                     "architecture": "arm64",
-                    "note": "Graviton3"
+                    "note": "Network optimized"
                 },
                 {
                     "name": "c8g",
@@ -320,79 +320,79 @@
                 {
                     "name": "c1",
                     "architecture": "i386",
-                    "note": "Intel / HDD",
+                    "note": "HDD",
                     "retired": true
                 },
                 {
                     "name": "c3",
                     "architecture": "x86_64",
-                    "note": "Intel / SSD",
+                    "note": "Ivy Bridge",
                     "retired": true
                 },
                 {
                     "name": "c7i-flex",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Flex"
                 },
                 {
                     "name": "c8a",
                     "architecture": "x86_64",
-                    "note": "AMD"
+                    "note": "EPYC 9R45"
                 },
                 {
                     "name": "c8gb",
                     "architecture": "arm64",
-                    "note": "Graviton"
+                    "note": "EBS optimized"
                 },
                 {
                     "name": "c8gd",
                     "architecture": "arm64",
-                    "note": "Graviton / NVMe SSD"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "c8gn",
                     "architecture": "arm64",
-                    "note": "Graviton"
+                    "note": "Network optimized"
                 },
                 {
                     "name": "c8i",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Granite Rapids"
                 },
                 {
                     "name": "c8i-flex",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Flex"
                 },
                 {
                     "name": "c8ib",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "EBS optimized"
                 },
                 {
                     "name": "c8id",
                     "architecture": "x86_64",
-                    "note": "Intel / NVMe SSD"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "c8in",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Network optimized"
                 },
                 {
                     "name": "c8ine",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Network optimized"
                 },
                 {
                     "name": "c9g",
                     "architecture": "arm64",
-                    "note": "Graviton"
+                    "note": "Graviton5"
                 },
                 {
                     "name": "c9gd",
                     "architecture": "arm64",
-                    "note": "Graviton / NVMe SSD"
+                    "note": "Local NVMe SSD"
                 }
             ]
         },
@@ -404,78 +404,78 @@
                 {
                     "name": "r4",
                     "architecture": "x86_64",
-                    "note": "Intel",
+                    "note": "Broadwell",
                     "retired": true
                 },
                 {
                     "name": "r5",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Skylake"
                 },
                 {
                     "name": "r5d",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "r5b",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "EBS optimized"
                 },
                 {
                     "name": "r5n",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Network optimized"
                 },
                 {
                     "name": "r5dn",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Local NVMe SSD / Network optimized"
                 },
                 {
                     "name": "r5a",
                     "architecture": "x86_64",
-                    "note": "AMD"
+                    "note": "EPYC 7571"
                 },
                 {
                     "name": "r5ad",
                     "architecture": "x86_64",
-                    "note": "AMD"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "r6a",
                     "architecture": "x86_64",
-                    "note": "AMD"
+                    "note": "EPYC 7R13"
                 },
                 {
                     "name": "r7a",
                     "architecture": "x86_64",
-                    "note": "AMD"
+                    "note": "EPYC 9R14"
                 },
                 {
                     "name": "r6i",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Ice Lake"
                 },
                 {
                     "name": "r6id",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "r6in",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Network optimized"
                 },
                 {
                     "name": "r7i",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Sapphire Rapids"
                 },
                 {
                     "name": "r7iz",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "High frequency"
                 },
                 {
                     "name": "r6g",
@@ -485,7 +485,7 @@
                 {
                     "name": "r6gd",
                     "architecture": "arm64",
-                    "note": "Graviton2"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "r7g",
@@ -495,7 +495,7 @@
                 {
                     "name": "r7gd",
                     "architecture": "arm64",
-                    "note": "Graviton3"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "r8g",
@@ -505,173 +505,173 @@
                 {
                     "name": "x1",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Haswell"
                 },
                 {
                     "name": "x1e",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Extra memory"
                 },
                 {
                     "name": "z1d",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "x2idn",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Local NVMe SSD / Network optimized"
                 },
                 {
                     "name": "x2iedn",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Extra memory / Local NVMe SSD / Network optimized"
                 },
                 {
                     "name": "x2iezn",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Extra memory / High frequency / Network optimized"
                 },
                 {
                     "name": "x2gd",
                     "architecture": "arm64",
-                    "note": "ARM"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "x2g",
                     "architecture": "arm64",
-                    "note": "ARM"
+                    "note": "Graviton2"
                 },
                 {
                     "name": "x8g",
                     "architecture": "arm64",
-                    "note": "ARM"
+                    "note": "Graviton4"
                 },
                 {
                     "name": "r3",
                     "architecture": "x86_64",
-                    "note": "Intel / SSD",
+                    "note": "Ivy Bridge",
                     "retired": true
                 },
                 {
                     "name": "r6idn",
                     "architecture": "x86_64",
-                    "note": "Intel / NVMe SSD"
+                    "note": "Local NVMe SSD / Network optimized"
                 },
                 {
                     "name": "r8a",
                     "architecture": "x86_64",
-                    "note": "AMD"
+                    "note": "EPYC 9R45"
                 },
                 {
                     "name": "r8gb",
                     "architecture": "arm64",
-                    "note": "Graviton"
+                    "note": "EBS optimized"
                 },
                 {
                     "name": "r8gd",
                     "architecture": "arm64",
-                    "note": "Graviton / NVMe SSD"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "r8gn",
                     "architecture": "arm64",
-                    "note": "Graviton"
+                    "note": "Network optimized"
                 },
                 {
                     "name": "r8i",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Granite Rapids"
                 },
                 {
                     "name": "r8i-flex",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Flex"
                 },
                 {
                     "name": "r8ib",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "EBS optimized"
                 },
                 {
                     "name": "r8id",
                     "architecture": "x86_64",
-                    "note": "Intel / NVMe SSD"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "r8idb",
                     "architecture": "x86_64",
-                    "note": "Intel / NVMe SSD"
+                    "note": "Local NVMe SSD / EBS optimized"
                 },
                 {
                     "name": "r8idn",
                     "architecture": "x86_64",
-                    "note": "Intel / NVMe SSD"
+                    "note": "Local NVMe SSD / Network optimized"
                 },
                 {
                     "name": "r8in",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Network optimized"
                 },
                 {
                     "name": "r9g",
                     "architecture": "arm64",
-                    "note": "Graviton"
+                    "note": "Graviton5"
                 },
                 {
                     "name": "r9gd",
                     "architecture": "arm64",
-                    "note": "Graviton / NVMe SSD"
+                    "note": "Local NVMe SSD"
                 },
                 {
                     "name": "u-3tb1",
                     "architecture": "x86_64",
-                    "note": "Intel / High memory"
+                    "note": "3 TiB memory"
                 },
                 {
                     "name": "u-6tb1",
                     "architecture": "x86_64",
-                    "note": "Intel / High memory"
+                    "note": "6 TiB memory"
                 },
                 {
                     "name": "u7i-12tb",
                     "architecture": "x86_64",
-                    "note": "Intel / High memory"
+                    "note": "12 TiB memory"
                 },
                 {
                     "name": "u7i-6tb",
                     "architecture": "x86_64",
-                    "note": "Intel / High memory"
+                    "note": "6 TiB memory"
                 },
                 {
                     "name": "u7i-8tb",
                     "architecture": "x86_64",
-                    "note": "Intel / High memory"
+                    "note": "8 TiB memory"
                 },
                 {
                     "name": "u7in-16tb",
                     "architecture": "x86_64",
-                    "note": "Intel / High memory"
+                    "note": "Network optimized / 16 TiB memory"
                 },
                 {
                     "name": "u7in-24tb",
                     "architecture": "x86_64",
-                    "note": "Intel / High memory"
+                    "note": "Network optimized / 24 TiB memory"
                 },
                 {
                     "name": "u7in-32tb",
                     "architecture": "x86_64",
-                    "note": "Intel / High memory"
+                    "note": "Network optimized / 32 TiB memory"
                 },
                 {
                     "name": "x8aedz",
                     "architecture": "x86_64",
-                    "note": "AMD / NVMe SSD"
+                    "note": "Extra memory / Local NVMe SSD / High frequency"
                 },
                 {
                     "name": "x8i",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Granite Rapids"
                 }
             ]
         },
@@ -683,22 +683,22 @@
                 {
                     "name": "t2",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Haswell or Broadwell"
                 },
                 {
                     "name": "t3",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Skylake"
                 },
                 {
                     "name": "t3a",
                     "architecture": "x86_64",
-                    "note": "AMD"
+                    "note": "EPYC 7571"
                 },
                 {
                     "name": "t4g",
                     "architecture": "arm64",
-                    "note": "ARM"
+                    "note": "Graviton2"
                 },
                 {
                     "name": "t1",
@@ -709,12 +709,12 @@
                 {
                     "name": "t8i",
                     "architecture": "x86_64",
-                    "note": "Intel"
+                    "note": "Granite Rapids"
                 },
                 {
                     "name": "t9g",
                     "architecture": "arm64",
-                    "note": "Graviton"
+                    "note": "Graviton5"
                 }
             ]
         },
@@ -726,90 +726,90 @@
                 {
                     "name": "g3",
                     "architecture": "x86_64",
-                    "note": "GPU-M60",
+                    "note": "M60",
                     "retired": true
                 },
                 {
                     "name": "g3s",
                     "architecture": "x86_64",
-                    "note": "GPU-M60",
+                    "note": "M60",
                     "retired": true
                 },
                 {
                     "name": "g4dn",
                     "architecture": "x86_64",
-                    "note": "GPU-T4 16G"
+                    "note": "T4 16G"
                 },
                 {
                     "name": "g4ad",
                     "architecture": "x86_64",
-                    "note": "GPU-V520"
+                    "note": "V520"
                 },
                 {
                     "name": "g5",
                     "architecture": "x86_64",
-                    "note": "GPU-A10G 24G"
+                    "note": "A10G 24G"
                 },
                 {
                     "name": "g6",
                     "architecture": "x86_64",
-                    "note": "GPU-L4 24G"
+                    "note": "L4 24G"
                 },
                 {
                     "name": "gr6",
                     "architecture": "x86_64",
-                    "note": "GPU-L4 24G"
+                    "note": "L4 24G"
                 },
                 {
                     "name": "g6e",
                     "architecture": "x86_64",
-                    "note": "GPU-L40S 48G"
+                    "note": "L40S 48G"
                 },
                 {
                     "name": "p2",
                     "architecture": "x86_64",
-                    "note": "GPU-K80"
+                    "note": "K80"
                 },
                 {
                     "name": "p3",
                     "architecture": "x86_64",
-                    "note": "GPU-V100 16G"
+                    "note": "V100 16G"
                 },
                 {
                     "name": "p3dn",
                     "architecture": "x86_64",
-                    "note": "GPU-V100 32G",
+                    "note": "V100 32G",
                     "retired": true
                 },
                 {
                     "name": "p4d",
                     "architecture": "x86_64",
-                    "note": "GPU-A100 40G"
+                    "note": "A100 40G"
                 },
                 {
                     "name": "p4de",
                     "architecture": "x86_64",
-                    "note": "GPU-A100 80G"
+                    "note": "A100 80G"
                 },
                 {
                     "name": "p5",
                     "architecture": "x86_64",
-                    "note": "GPU-H100 80G"
+                    "note": "H100 80G"
                 },
                 {
                     "name": "p5e",
                     "architecture": "x86_64",
-                    "note": "GPU-H200 141G"
+                    "note": "H200 141G"
                 },
                 {
                     "name": "p5en",
                     "architecture": "x86_64",
-                    "note": "GPU-H200 141G"
+                    "note": "H200 141G"
                 },
                 {
                     "name": "g5g",
                     "architecture": "arm64",
-                    "note": "GPU-T4G 16G"
+                    "note": "T4G 16G"
                 },
                 {
                     "name": "inf1",
@@ -864,32 +864,32 @@
                 {
                     "name": "g6f",
                     "architecture": "x86_64",
-                    "note": "GPU-L4 (fractional)"
+                    "note": "L4 (fractional)"
                 },
                 {
                     "name": "g7",
                     "architecture": "x86_64",
-                    "note": "GPU-RTX PRO 4500 32G"
+                    "note": "RTX PRO 4500 32G"
                 },
                 {
                     "name": "g7e",
                     "architecture": "x86_64",
-                    "note": "GPU-RTX PRO Server 6000 96G"
+                    "note": "RTX PRO 6000 96G"
                 },
                 {
                     "name": "gr6f",
                     "architecture": "x86_64",
-                    "note": "GPU-L4 (fractional)"
+                    "note": "L4 (fractional)"
                 },
                 {
                     "name": "p6-b200",
                     "architecture": "x86_64",
-                    "note": "GPU-B200"
+                    "note": "B200"
                 },
                 {
                     "name": "p6-b300",
                     "architecture": "x86_64",
-                    "note": "GPU-B300"
+                    "note": "B300"
                 }
             ]
         },
@@ -984,7 +984,7 @@
                 {
                     "name": "hpc6a",
                     "architecture": "x86_64",
-                    "note": "EFA 100G"
+                    "note": "EPYC 7R13 / EFA 100G"
                 },
                 {
                     "name": "hpc6id",
@@ -994,17 +994,17 @@
                 {
                     "name": "hpc7a",
                     "architecture": "x86_64",
-                    "note": "EFA 300G"
+                    "note": "EPYC 9R14 / EFA 300G"
                 },
                 {
                     "name": "hpc7g",
                     "architecture": "arm64",
-                    "note": "EFA 200G"
+                    "note": "Graviton3 / EFA 200G"
                 },
                 {
                     "name": "hpc8a",
                     "architecture": "x86_64",
-                    "note": "AMD"
+                    "note": "EPYC 9R45 / EFA 300G"
                 }
             ]
         }
