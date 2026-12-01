@@ -145,7 +145,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.875rem;max-height:25r
 .picker-legend{display:flex;align-items:center;justify-content:space-between;gap:.25rem 1rem;flex-wrap:wrap}
 .legend-marks{display:inline-flex;align-items:center}
 .picker-legend .arch{margin-left:auto}
-.picker-list{min-width:max(100%,18rem)}
+.picker-list{min-width:max(100%,min(22rem,100cqw))}
 .footer-line{display:flex;justify-content:space-between;align-items:baseline;gap:.25rem 1.5rem;flex-wrap:wrap}
 .footer-line p{margin:0}
 .footer-line .version{margin-left:auto;white-space:nowrap}
@@ -167,5 +167,6 @@ label .count{font-weight:400;color:var(--muted)}
 .check{display:flex;align-items:center;gap:.5rem;font-weight:600;font-size:.875rem;margin:.55rem 0 0}
 .check input{width:1.15rem;height:1.15rem;min-height:0;margin:0;accent-color:var(--blue)}
 .check .help{margin:0;font-weight:400}
-.category-row{grid-template-columns:minmax(0,1fr) 9.5rem}
-@media(max-width:479px){.category-row{grid-template-columns:minmax(0,1fr);row-gap:0}}
+.category-row,.family-row,.volume-row{grid-template-columns:minmax(0,1fr) 10.5rem}
+.config form{container-type:inline-size}
+@container (max-width:28rem){.category-row{grid-template-columns:minmax(0,1fr);row-gap:0}}

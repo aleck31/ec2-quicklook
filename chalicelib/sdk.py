@@ -33,6 +33,16 @@ def volume_products_for_az(price_list: List[str], az: str = 'single-az') -> List
             if ast.literal_eval(item)['product']['attributes'].get('ebsAzConfiguration', 'single-az') == az]
 
 
+# Shown beside each volume type; 'legacy' follows AWS's "Previous generation volumes" list
+VOLUME_TYPE_INFO = {
+    'gp3': {'note': 'General Purpose SSD'}, 'gp2': {'note': 'General Purpose SSD, IOPS by size'},
+    'io2': {'note': 'Provisioned IOPS SSD, Block Express'}, 'io1': {'note': 'Provisioned IOPS SSD'},
+    'gp3a': {'note': 'General Purpose SSD, Adaptive'}, 'io2a': {'note': 'Provisioned IOPS SSD, Adaptive'},
+    'st1': {'note': 'Throughput Optimized HDD'}, 'sc1': {'note': 'Cold HDD'},
+    'standard': {'note': 'Magnetic', 'legacy': True},
+}
+
+
 def validate_volume_size(volume_type: str, size: str) -> int:
     """Volume size as an integer within the type's range; raises INVALID_PARAMS otherwise"""
     low, high = VOLUME_SIZE_LIMITS_GIB.get(volume_type, (1, None))

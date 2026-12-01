@@ -78,6 +78,7 @@ def index() -> Response:
             'region': region,
             'volumeLimits': json.dumps(sdk.VOLUME_SIZE_LIMITS_GIB),
             'multiAzTypes': json.dumps(sdk.MULTI_AZ_VOLUME_TYPES),
+            'volumeTypes': json.dumps(sdk.VOLUME_TYPE_INFO),
             'apiDocsUrl': build_api_endpoint(bp.current_app.current_request, "api/docs"),
             'version': bp.current_app.version['version']
         }

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %} - prices{% endblock %}
 {% block content %}
-<div id="app" v-cloak data-region="{{ region | e }}" data-volume-limits="{{ volumeLimits | e }}" data-multi-az-types="{{ multiAzTypes | e }}">
+<div id="app" v-cloak data-region="{{ region | e }}" data-volume-limits="{{ volumeLimits | e }}" data-multi-az-types="{{ multiAzTypes | e }}" data-volume-types="{{ volumeTypes | e }}">
   <h1 class="visually-hidden">EC2 prices and comparison</h1>
   <div class="workspace">
     <section class="panel config" aria-labelledby="config-title">
@@ -16,19 +16,9 @@
           <select id="category" v-model="form.category" @change="changeCategory" :disabled="familyLoading || !categoryOptions.length" required><option v-for="category in categoryOptions" :key="category.category" :value="category.category">[[ categoryLabel(category) ]]</option></select></div>
           <div><label for="purchase">Purchase option</label><select id="purchase" v-model="form.purchase"><option value="on-demand">On-demand</option><option value="spot" disabled>Spot (coming soon)</option></select></div>
         </div>
-        <div class="fields pair">
+        <div class="fields pair family-row">
           <div><label id="family-label" for="family">Family<span v-if="categoryFamilies.length && !familyLoading" class="count"> ([[ categoryFamilies.length ]])</span></label>
-          <div class="picker" ref="picker">
-            <button id="family" type="button" role="combobox" class="picker-button" aria-haspopup="listbox" aria-controls="family-list" :aria-expanded="String(pickerOpen)" :aria-activedescendant="pickerOpen && activeFamily ? optionId(activeFamily) : null" aria-labelledby="family-label family-value" aria-describedby="family-status" :disabled="familyLoading || !categoryFamilies.length" @click="togglePicker" @keydown="pickerKey" @blur="closePicker">
-              <span id="family-value" class="picker-value" :class="familyClass(selectedFamily)"><span v-if="selectedFamily" class="mark" aria-hidden="true"></span>[[ selectedFamily ? selectedFamily.name : 'Choose a family' ]]<span class="visually-hidden">[[ familyStatus(selectedFamily) ]]</span></span>
-            </button>
-            <ul v-show="pickerOpen" id="family-list" ref="pickerList" class="picker-list" role="listbox" aria-labelledby="family-label" @mousedown.prevent>
-              <template v-for="group in familyGroups" :key="group.name">
-                <li role="presentation" class="picker-group">[[ group.name ]]</li>
-                <li v-for="family in group.families" :key="family.name" :id="optionId(family.name)" role="option" :aria-selected="String(family.name === form.family)" :class="[familyClass(family), { active: family.name === activeFamily }]" @mousedown.prevent="chooseFamily(family.name)" @mousemove="activeFamily = family.name"><span class="mark" aria-hidden="true"></span>[[ family.name ]]<span v-if="familyNote(family)" class="note">[[ familyNote(family) ]]</span><span class="visually-hidden">[[ familyStatus(family) ]]</span></li>
-              </template>
-            </ul>
-          </div>
+          <list-picker id="family" labelledby="family-label" describedby="family-status" v-model="form.family" :options="familyOptions" :disabled="familyLoading" placeholder="Choose a family" @change="chooseFamily"></list-picker>
           </div>
           <div><label for="size">Instance size<span v-if="sizes.length && !sizesLoading" class="count"> ([[ sizes.length ]])</span></label>
           <select id="size" v-model="form.size" :disabled="sizesLoading || !sizes.length" required aria-describedby="size-status"><option value="" disabled>Choose a size</option><option v-for="size in sizes" :key="size.instanceType" :value="size.instanceType">[[ size.instanceType ]]</option></select>
@@ -44,8 +34,8 @@
         <p v-else-if="catalogReady && !catalogError && !catalogLoading && form.family && !sizes.length" class="alert" role="status">No sizes returned for [[ form.family ]] in [[ form.region ]]. Choose another family or region.</p>
         <label for="operation">Operating system</label>
         <select id="operation" v-model="form.operation" :disabled="!operations.length" required><option v-for="operation in operations" :key="operation.operation" :value="operation.operation">[[ operation.platform ]]</option></select>
-        <fieldset><legend>EBS volume</legend><div class="fields">
-          <div><label for="voltype">Volume type</label><select id="voltype" v-model="form.voltype" :disabled="!voltypes.length" required><option v-for="type in voltypes" :key="type">[[ type ]]</option></select><label v-if="multiAzAvailable" class="check"><input type="checkbox" v-model="form.multiAz"> Multi-AZ volume</label></div>
+        <fieldset><legend>EBS volume</legend><div class="fields volume-row">
+          <div><label id="voltype-label" for="voltype">Volume type</label><list-picker id="voltype" labelledby="voltype-label" v-model="form.voltype" :options="voltypeOptions" placeholder="Choose a volume type"></list-picker><label v-if="multiAzAvailable" class="check"><input type="checkbox" v-model="form.multiAz"> Multi-AZ volume</label></div>
           <div><label for="volsize">Size (GiB)</label><input id="volsize" v-model.number="form.volsize" type="number" :min="volumeLimit[0]" :max="volumeLimit[1]" step="1" required aria-describedby="volsize-help" :aria-invalid="!volumeSizeValid"><p id="volsize-help" class="help" :class="{'field-error': !volumeSizeValid}">[[ volumeSizeHelp ]]</p></div>
         </div></fieldset>
         <button class="primary getprice" type="submit" :disabled="!canRequest">[[ pricing ? 'Getting price…' : 'Get price' ]]</button>
