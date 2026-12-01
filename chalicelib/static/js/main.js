@@ -6,7 +6,7 @@ QuickLook.mount({
       pickerOpen: false, activeFamily: '', typeahead: '', typeaheadAt: 0,
       multiAzTypes: JSON.parse(document.querySelector('#app').dataset.multiAzTypes || '[]'),
       volumeLimits: JSON.parse(document.querySelector('#app').dataset.volumeLimits || '{}'),
-      form: { region: document.querySelector('#app').dataset.region || 'us-east-1', category: 'general', arch: '', family: '', size: '', operation: 'RunInstances', voltype: 'gp3', volsize: 60, multiAz: false },
+      form: { region: document.querySelector('#app').dataset.region || 'us-east-1', category: 'general', arch: '', family: '', size: '', operation: 'RunInstances', voltype: 'gp3', volsize: 60, multiAz: false, purchase: 'on-demand' },
       regions: [], operations: [], voltypes: [], categories: [], families: [], sizes: [],
       metadataLoading: false, metadataErrors: [], familyLoading: false, sizesLoading: false, sizesError: false, catalogError: false, catalogReady: false,
       pricing: false, quote: null, comparison: [], notice: '', toast: '', familyChange: '', lastEstimate: null, catalogRevision: 0, sizeRevision: 0, priceRevision: 0,
@@ -108,6 +108,7 @@ QuickLook.mount({
     },
     validQuote(value) { return value && this.validConfig(value.config) && (QuickLook.validPrice(value.instance) || QuickLook.validPrice(value.volume)); },
     identity(config) { return JSON.stringify(['region', 'arch', 'family', 'size', 'operation', 'voltype', 'volsize'].map(key => config[key]).concat(Boolean(config.multiAz))); },
+    purchaseLabel(config) { return config.purchase === 'spot' ? 'Spot' : 'On-demand'; },
     volumeLabel(config) { return config.multiAz ? `${config.voltype} Multi-AZ` : config.voltype; },
     productMoney(product) { return QuickLook.validPrice(product) ? this.money(product.listPrice.pricePerUnit) : 'Unavailable'; },
     quoteTotal(quote) {

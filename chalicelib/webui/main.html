@@ -11,8 +11,11 @@
       <form @submit.prevent="getPrice" ref="form">
         <label for="region">Region<span v-if="regions.length" class="count"> ([[ regions.length ]])</span></label>
         <select id="region" v-model="form.region" :disabled="!regions.length" @change="loadFamilies" required><option v-for="region in regions" :key="region.code" :value="region.code">[[ regionLabel(region.code) ]]</option></select>
-        <label for="category">Category</label>
-        <select id="category" v-model="form.category" @change="changeCategory" :disabled="familyLoading || !categoryOptions.length" required><option v-for="category in categoryOptions" :key="category.category" :value="category.category">[[ categoryLabel(category) ]]</option></select>
+        <div class="fields pair category-row">
+          <div><label for="category">Category</label>
+          <select id="category" v-model="form.category" @change="changeCategory" :disabled="familyLoading || !categoryOptions.length" required><option v-for="category in categoryOptions" :key="category.category" :value="category.category">[[ categoryLabel(category) ]]</option></select></div>
+          <div><label for="purchase">Purchase option</label><select id="purchase" v-model="form.purchase"><option value="on-demand">On-demand</option><option value="spot" disabled>Spot (coming soon)</option></select></div>
+        </div>
         <div class="fields pair">
           <div><label id="family-label" for="family">Family<span v-if="categoryFamilies.length && !familyLoading" class="count"> ([[ categoryFamilies.length ]])</span></label>
           <div class="picker" ref="picker">
@@ -42,12 +45,10 @@
         <label for="operation">Operating system</label>
         <select id="operation" v-model="form.operation" :disabled="!operations.length" required><option v-for="operation in operations" :key="operation.operation" :value="operation.operation">[[ operation.platform ]]</option></select>
         <fieldset><legend>EBS volume</legend><div class="fields">
-          <div><label for="voltype">Volume type</label><select id="voltype" v-model="form.voltype" :disabled="!voltypes.length" required><option v-for="type in voltypes" :key="type">[[ type ]]</option></select></div>
+          <div><label for="voltype">Volume type</label><select id="voltype" v-model="form.voltype" :disabled="!voltypes.length" required><option v-for="type in voltypes" :key="type">[[ type ]]</option></select><label v-if="multiAzAvailable" class="check"><input type="checkbox" v-model="form.multiAz"> Multi-AZ volume</label></div>
           <div><label for="volsize">Size (GiB)</label><input id="volsize" v-model.number="form.volsize" type="number" :min="volumeLimit[0]" :max="volumeLimit[1]" step="1" required aria-describedby="volsize-help" :aria-invalid="!volumeSizeValid"><p id="volsize-help" class="help" :class="{'field-error': !volumeSizeValid}">[[ volumeSizeHelp ]]</p></div>
-        </div>
-        <label v-if="multiAzAvailable" class="check"><input type="checkbox" v-model="form.multiAz"> Multi-AZ volume <span class="help">(not offered in every region)</span></label></fieldset>
+        </div></fieldset>
         <button class="primary getprice" type="submit" :disabled="!canRequest">[[ pricing ? 'Getting price…' : 'Get price' ]]</button>
-        <p class="help">On-demand · shared tenancy · 730 hours/month</p>
       </form>
     </section>
     <section class="panel quote" :class="estimateState" id="estimate" aria-labelledby="quote-title" :aria-busy="pricing">
@@ -57,7 +58,7 @@
         <div v-if="stale" class="alert note" role="status"><strong>Configuration changed</strong><p>This estimate is for the configuration below. Get price to update it.</p></div>
         <p class="tag" v-if="!stale && complete">Estimate ready</p>
         <h3 class="quote-id">[[ quote.config.size ]]</h3>
-        <p class="context">[[ regionLabel(quote.config.region) ]]<br>[[ operationLabel(quote.config.operation) ]] · [[ quote.config.arch ]] · Shared tenancy</p>
+        <p class="context">[[ purchaseLabel(quote.config) ]]<br>[[ operationLabel(quote.config.operation) ]] · [[ quote.config.arch ]] · Shared tenancy</p>
         <p class="price">[[ total === null ? 'Total unavailable' : money({currency: quote.instance.listPrice.pricePerUnit.currency, value: total}) ]] <small v-if="total !== null">/ month</small><span v-if="priceChange !== null" class="change" :class="priceChange > 0 ? 'up' : 'down'"><span aria-hidden="true">[[ priceChangeText ]]<svg class="arrow" :class="{ down: priceChange < 0 }" viewBox="0 0 10 12" focusable="false"><path d="M5 11V1.5M1.5 5 5 1.5 8.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="visually-hidden">[[ priceChangeText ]] [[ priceChange > 0 ? 'higher' : 'lower' ]] than the previous estimate</span></span></p>
         <dl class="breakdown">
           <div><dt>EC2 · 730 hours</dt><dd>[[ productMoney(quote.instance) ]]</dd></div>
