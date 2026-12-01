@@ -78,7 +78,7 @@ legend{padding:0 .6rem 0 0;font-weight:650}
 table{border-collapse:separate;border-spacing:0;width:100%;font-size:.875rem}
 caption{text-align:left;padding:.8rem;background:var(--canvas);font-weight:600}
 th,td{text-align:left;vertical-align:top;padding:.8rem;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:12rem}
-th:first-child{position:sticky;left:0;background:#e9eff4;min-width:6rem;width:6rem;max-width:6rem;overflow-wrap:anywhere;z-index:1}
+th:first-child{position:sticky;left:0;background:#e9eff4;min-width:7.5rem;width:7.5rem;max-width:7.5rem;overflow-wrap:break-word;z-index:1}
 thead th{background:#f5f8fb}
 thead th:first-child{z-index:2}
 td b{font-variant-numeric:tabular-nums}
@@ -170,3 +170,4 @@ label .count{font-weight:400;color:var(--muted)}
 .category-row,.family-row,.volume-row{grid-template-columns:minmax(0,1fr) 10.5rem}
 .config form{container-type:inline-size}
 @container (max-width:28rem){.category-row{grid-template-columns:minmax(0,1fr);row-gap:0}}
+.specs .wide{grid-column:1/-1}

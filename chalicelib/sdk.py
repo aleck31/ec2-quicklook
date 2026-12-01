@@ -330,7 +330,8 @@ class PricingClient:
                     'memory': attributes['memory'],
                     'dedicatedEbsThroughput': attributes['dedicatedEbsThroughput'],
                     'networkPerformance': attributes['networkPerformance'],
-                    'gpu': attributes.get('gpu')
+                    'gpu': attributes.get('gpu'),
+                    'gpuMemory': attributes.get('gpuMemory'),
                 },
                 'softwareSpecs': {
                     'operatingSystem': attributes['operatingSystem'],

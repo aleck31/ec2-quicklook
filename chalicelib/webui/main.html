@@ -62,6 +62,7 @@
           <div><strong>[[ quote.instance.hardwareSpecs.memory ]]</strong><span>Memory</span></div>
           <div><strong>[[ quote.instance.hardwareSpecs.networkPerformance ]]</strong><span>Network</span></div>
           <div><strong>[[ quote.instance.instanceStorage.description ]]</strong><span>Instance storage</span></div>
+          <div v-if="quote.instance.accelerator" class="wide"><strong>[[ quote.instance.accelerator.summary ]]</strong><span>[[ quote.instance.accelerator.kind ]]</span></div>
         </div>
         <p v-if="effectiveLine(quote)" class="help">[[ effectiveLine(quote) ]]</p>
         <div class="actions"><button type="button" class="primary" @click="addComparison" :disabled="!canAdd">[[ inComparison ? 'Added to comparison' : 'Add to comparison' ]]</button><a class="buttonlink" :href="detailUrl(quote.config)" @click="openDetail">View specifications</a></div>
@@ -77,7 +78,7 @@
       <p id="scroll-help" class="help">Scroll horizontally for more configurations. Prices stay in their original currency.</p>
       <div class="scroll" tabindex="0" role="region" aria-label="Configuration comparison" aria-describedby="scroll-help">
         <table><caption><span class="table-basis">Monthly estimates · 730 compute hours · shared tenancy</span></caption><thead><tr><th scope="col">Attribute</th><th v-for="(item,index) in comparison" :key="identity(item.config)" scope="col"><a :href="detailUrl(item.config)" @click="openDetail">[[ item.config.size ]]</a><button type="button" @click="removeComparison(index)" :aria-label="'Remove configuration ' + (index + 1) + ': ' + item.config.size + ', ' + item.config.region + ', ' + operationLabel(item.config.operation)">Remove</button></th></tr></thead>
-        <tbody><tr v-for="row in comparisonRows" :key="row.key"><th scope="row">[[ row.label ]]</th><td v-for="item in comparison" :key="identity(item.config)">[[ comparisonValue(item,row.key) ]]</td></tr></tbody></table>
+        <tbody><tr v-for="row in visibleComparisonRows" :key="row.key"><th scope="row">[[ row.label ]]</th><td v-for="item in comparison" :key="identity(item.config)">[[ comparisonValue(item,row.key) ]]</td></tr></tbody></table>
       </div>
     </template>
   </section>

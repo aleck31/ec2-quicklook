@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 from typing import Dict
+from chalicelib.catalog import accelerator_summary, load_instance_types
 from chalicelib.clients import get_ec2_client, get_pricing_client
 from chalicelib.models import (
     EC2ServiceError, PricingServiceError,
@@ -9,6 +10,19 @@ from chalice.app import Response, BadRequestError
 from chalicelib.webui.view import list_ec2_regions
 from chalicelib.log import logger
 from . import bp
+
+
+def instance_accelerator(region: str, instance_type: str, memory: str = None):
+    """Accelerator from the instance type snapshot plus its memory as the Pricing API lists it
+    (EC2 reports implausible Trainium2 memory); None when the type has none or no snapshot exists"""
+    try:
+        detail = load_instance_types(region).get(instance_type)
+    except EC2ServiceError:
+        return None
+    accelerator = accelerator_summary(detail) if detail else None
+    if accelerator and memory and memory != 'NA':
+        accelerator['summary'] += f' · {memory}'
+    return accelerator
 
 
 def get_cache_headers(max_age: int = 3600) -> Dict[str, str]:
@@ -45,6 +59,7 @@ def get_product_instance() -> Response:
             params['tenancy'] = query['tenancy']
             
         resp = pclient.get_product_instance(params)
+        resp['accelerator'] = instance_accelerator(params['region'], params['typesize'], resp['hardwareSpecs'].get('gpuMemory'))
         return Response(
             body=resp,
             headers=get_cache_headers()

@@ -15,6 +15,7 @@ QuickLook.mount({
         { key: 'instance', label: 'EC2 / month' },
         { key: 'volume', label: 'EBS / month' }, { key: 'total', label: 'Total / month' },
         { key: 'cpu', label: 'vCPU / memory' }, { key: 'network', label: 'Network' },
+        { key: 'storage', label: 'Instance storage' }, { key: 'accelerator', label: 'GPU / accelerator' },
         { key: 'effective', label: 'Price effective' }
       ]
     };
@@ -31,6 +32,7 @@ QuickLook.mount({
     },
     categoryFamilies() { return this.families.filter(family => this.familyCategory(family) === this.form.category); },
     selectedFamily() { return this.categoryFamilies.find(family => family.name === this.form.family); },
+    visibleComparisonRows() { return this.comparisonRows.filter(row => row.key !== 'accelerator' || this.comparison.some(item => item.instance.accelerator)); },
     familyOptions() {
       return this.familyGroups.flatMap(group => group.families.map(family => ({
         value: family.name, label: family.name, note: this.familyNote(family), cls: this.familyClass(family), status: this.familyStatus(family), group: group.name
@@ -344,6 +346,8 @@ QuickLook.mount({
         case 'total': return this.money({ currency: item.instance.listPrice.pricePerUnit.currency, value: this.quoteTotal(item) });
         case 'cpu': return `${item.instance.hardwareSpecs.vcpu} / ${item.instance.hardwareSpecs.memory}`;
         case 'network': return item.instance.hardwareSpecs.networkPerformance;
+        case 'storage': return item.instance.instanceStorage?.description || '—';
+        case 'accelerator': return item.instance.accelerator?.summary || '—';
         case 'effective': return `EC2 ${this.effectiveDate(item.instance)} / EBS ${this.effectiveDate(item.volume)}`;
       }
     },

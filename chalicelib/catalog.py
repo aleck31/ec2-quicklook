@@ -6,7 +6,8 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
-from typing import Any, Dict, List
+from fractions import Fraction
+from typing import Any, Dict, List, Optional
 
 import boto3
 from botocore import UNSIGNED
@@ -133,3 +134,27 @@ def load_instance_types(region: str) -> Dict[str, Dict[str, Any]]:
     by_type = {t['InstanceType']: t for t in types}
     _MEMORY_CACHE[region] = (time.time(), by_type)
     return by_type
+
+
+# (snapshot key, device list key, kind shown to users); Inferentia appears in both Neuron and inference info, first match wins
+ACCELERATOR_INFO = (
+    ('GpuInfo', 'Gpus', 'GPU'), ('NeuronInfo', 'NeuronDevices', 'Accelerator'),
+    ('InferenceAcceleratorInfo', 'Accelerators', 'Accelerator'), ('FpgaInfo', 'Fpgas', 'FPGA'),
+    ('MediaAcceleratorInfo', 'Accelerators', 'Accelerator'),
+)
+
+
+def accelerator_summary(detail: Dict[str, Any]) -> Optional[Dict[str, str]]:
+    """GPU or other accelerator of an instance type, e.g. {'kind': 'GPU', 'summary': '8 × NVIDIA H100'}"""
+    for info_key, list_key, kind in ACCELERATOR_INFO:
+        devices = (detail.get(info_key) or {}).get(list_key) or []
+        if not devices:
+            continue
+        parts = []
+        for device in devices:
+            share = device.get('GpuPartitionSize', 1)
+            count = str(Fraction(share).limit_denominator(16)) if share < 1 else str(device.get('Count', 1))
+            name, maker = device.get('Name', ''), device.get('Manufacturer', 'AWS')
+            parts.append(f"{count} × {name if name.startswith(maker) else f'{maker} {name}'}")
+        return {'kind': kind, 'summary': ', '.join(parts)}
+    return None
