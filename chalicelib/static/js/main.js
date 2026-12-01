@@ -8,7 +8,7 @@ QuickLook.mount({
       form: { region: document.querySelector('#app').dataset.region || 'us-east-1', category: 'general', arch: '', family: '', size: '', operation: 'RunInstances', voltype: 'gp3', volsize: 60 },
       regions: [], operations: [], voltypes: [], categories: [], families: [], sizes: [],
       metadataLoading: false, metadataErrors: [], familyLoading: false, sizesLoading: false, sizesError: false, catalogError: false, catalogReady: false,
-      pricing: false, quote: null, comparison: [], notice: '', catalogRevision: 0, sizeRevision: 0, priceRevision: 0,
+      pricing: false, quote: null, comparison: [], notice: '', toast: '', familyChange: '', lastEstimate: null, catalogRevision: 0, sizeRevision: 0, priceRevision: 0,
       comparisonRows: [
         { key: 'region', label: 'Region' }, { key: 'operation', label: 'OS / arch.' },
         { key: 'instance', label: 'EC2 / month' },
@@ -58,6 +58,22 @@ QuickLook.mount({
     stale() { return this.quote && this.identity(this.quote.config) !== this.identity(this.form); },
     complete() { return this.quote && QuickLook.validPrice(this.quote.instance) && QuickLook.validPrice(this.quote.volume); },
     total() { return this.quoteTotal(this.quote); },
+    // Change of the monthly total against the last successful estimate in the same currency; null when not comparable or unchanged
+    priceChange() {
+      const baseline = this.quote?.baseline, total = this.total;
+      if (this.pricing || total === null || !baseline || baseline.value <= 0 || baseline.currency !== this.quote.instance.listPrice.pricePerUnit.currency) return null;
+      const percent = (total - baseline.value) / baseline.value * 100;
+      return Math.abs(percent) < 0.05 ? null : percent;
+    },
+    priceChangeText() {
+      const size = Math.abs(this.priceChange);
+      return `${this.priceChange > 0 ? '↑' : '↓'}${size < 1 ? size.toFixed(1) : Math.round(size)}%`;
+    },
+    estimateState() {
+      if (this.pricing || !this.quote) return 'neutral';
+      if (this.quote.instanceError || this.quote.volumeError || this.total === null) return 'error';
+      return this.priceChange === null ? 'neutral' : this.priceChange > 0 ? 'up' : 'down';
+    },
     inComparison() { return Boolean(this.quote) && this.comparison.some(item => this.identity(item.config) === this.identity(this.quote.config)); },
     canAdd() { return this.complete && this.total !== null && !this.stale && !this.pricing && !this.inComparison && this.comparison.length < 8; }
   },
@@ -77,7 +93,7 @@ QuickLook.mount({
     if (saved?.form && this.validConfig(saved.form)) this.form = { ...this.form, ...saved.form };
     const requestedRegion = new URLSearchParams(location.search).get('region');
     if (requestedRegion) this.form.region = requestedRegion;
-    if (saved?.quote && this.validQuote(saved.quote)) this.quote = saved.quote;
+    if (saved?.quote && this.validQuote(saved.quote)) { this.quote = saved.quote; this.rememberEstimate(saved.quote); }
     if (Array.isArray(saved?.comparison)) this.comparison = saved.comparison.filter(item => this.validQuote(item) && this.quoteTotal(item) !== null).slice(0, 8);
     document.querySelector('#startup-status')?.remove();
     await this.loadMetadata();
@@ -154,7 +170,7 @@ QuickLook.mount({
     },
     chooseFamily(name) {
       this.closePicker();
-      if (name && name !== this.form.family) { this.form.family = name; this.loadSizes(); }
+      if (name && name !== this.form.family) { this.form.family = name; this.familyChange = ''; this.loadSizes(); }
     },
     pickerKey(event) {
       const names = this.pickerFamilies().map(family => family.name);
@@ -196,6 +212,7 @@ QuickLook.mount({
       this.catalogController = controller;
       const revision = ++this.catalogRevision;
       const preferredFamily = this.form.family, preferredSize = this.form.size;
+      this.familyChange = '';
       const region = this.form.region;
       this.form.family = '';
       this.form.arch = '';
@@ -217,7 +234,10 @@ QuickLook.mount({
         this.form.family = family?.name || '';
         this.catalogReady = true;
         await this.loadSizes(preserve === true ? preferredSize : '');
-        if (revision === this.catalogRevision && preferredFamily && this.form.family !== preferredFamily) this.notice = this.form.family ? `Family changed to ${this.form.family} for this region and category.` : 'Choose another category or region to find a family.';
+        if (revision === this.catalogRevision && preferredFamily && this.form.family !== preferredFamily) {
+          this.familyChange = this.form.family ? `${preferredFamily} isn't offered here, so ${this.form.family} is selected.` : `${preferredFamily} isn't offered here. Choose another category or region.`;
+          this.notice = this.familyChange;
+        }
       } catch (error) {
         if (revision === this.catalogRevision && error.name !== 'AbortError') this.catalogError = true;
       } finally {
@@ -296,19 +316,21 @@ QuickLook.mount({
       const revision = this.priceRevision;
       const controller = new AbortController(); this.priceController = controller;
       const config = { ...this.form };
+      const baseline = this.lastEstimate;
       this.quote = null;
       this.pricing = true;
       this.notice = 'Getting EC2 and EBS prices.';
       this.revealEstimate();
       const results = await Promise.allSettled(['instance', 'volume'].map(component => this.fetchComponent(component, config, controller.signal)));
       if (revision !== this.priceRevision) return;
-      const quote = { config, fetchedAt: new Date().toISOString(), instance: null, volume: null, instanceError: '', volumeError: '' };
+      const quote = { config, baseline, fetchedAt: new Date().toISOString(), instance: null, volume: null, instanceError: '', volumeError: '' };
       results.forEach((result, index) => {
         const component = index === 0 ? 'instance' : 'volume';
         if (result.status === 'fulfilled') quote[component] = result.value;
         else quote[`${component}Error`] = this.priceError(result.reason, index === 0 ? 'EC2' : 'EBS');
       });
       this.quote = quote;
+      this.rememberEstimate(quote);
       this.pricing = false;
       this.notice = this.complete ? 'Prices loaded.' : 'Price request finished with an error. Retry the unavailable price.';
       this.revealEstimate();
@@ -327,6 +349,7 @@ QuickLook.mount({
         quote[component] = product;
         quote[`${component}Error`] = '';
         quote.fetchedAt = new Date().toISOString();
+        this.rememberEstimate(quote);
         this.notice = 'Price loaded.';
       } catch (error) {
         if (revision === this.priceRevision) { quote[`${component}Error`] = this.priceError(error, component === 'instance' ? 'EC2' : 'EBS'); this.notice = 'Price is still unavailable.'; }
@@ -360,11 +383,23 @@ QuickLook.mount({
       if (this.saveSession()) return;
       event.preventDefault();
       window.open(event.currentTarget.href, '_blank', 'noopener');
-      this.notice = 'Specifications open in a new tab. Keep this worksheet open to retain your comparison.';
+      this.showToast('Specifications opened in a new tab. Keep this tab open to keep your comparison.');
     },
+    rememberEstimate(quote) {
+      const value = this.quoteTotal(quote);
+      if (value !== null) this.lastEstimate = { currency: quote.instance.listPrice.pricePerUnit.currency, value };
+    },
+    showToast(message) {
+      this.toast = message;
+      this.notice = message;
+      this.resumeToast();
+    },
+    pauseToast() { clearTimeout(this.toastTimer); },
+    resumeToast() { clearTimeout(this.toastTimer); this.toastTimer = setTimeout(() => { this.toast = ''; }, 5000); },
+    closeToast() { clearTimeout(this.toastTimer); this.toast = ''; },
     saveSession() {
       const saved = QuickLook.writeSession({ form: { ...this.form }, quote: this.quote, comparison: this.comparison });
-      if (!saved) this.notice = 'This browser cannot save the worksheet. Keep this tab open to retain your comparison.';
+      if (!saved && !this.storageWarned) { this.storageWarned = true; this.showToast('This browser can’t save your worksheet. Keep this tab open to keep your comparison.'); }
       return saved;
     }
   }

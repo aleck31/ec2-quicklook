@@ -32,6 +32,7 @@
           </div>
         </div>
         <p class="help picker-legend"><span v-if="categoryFamilies.length" class="legend-marks" aria-hidden="true"><span class="mark rec"></span>Recommended<span class="mark legacy"></span>Legacy</span><span class="arch">Architecture: <output id="architecture" for="family" aria-label="Architecture">[[ form.arch || '—' ]]</output></span></p>
+        <p v-if="familyChange" class="help family-change">[[ familyChange ]]</p>
         <p v-show="familyLoading" id="family-status" class="help" role="status">Loading instance families…</p>
         <div v-if="catalogError" class="alert error" role="alert"><p>Could not load instance families for [[ form.region ]].</p><button type="button" @click="loadFamilies">Retry instance options</button></div>
         <p v-else-if="!familyLoading && catalogReady && !categoryFamilies.length" class="alert" role="status">No families returned for this category in [[ form.region ]]. Choose another category or region.</p>
@@ -48,15 +49,15 @@
         <p class="help">On-demand · shared tenancy · 730 hours/month</p>
       </form>
     </section>
-    <section class="panel quote" id="estimate" aria-labelledby="quote-title" :aria-busy="pricing">
+    <section class="panel quote" :class="estimateState" id="estimate" aria-labelledby="quote-title" :aria-busy="pricing">
       <h2 id="quote-title" tabindex="-1" ref="quoteTitle">Monthly estimate</h2>
       <div v-if="pricing" role="status"><p>Getting EC2 and EBS prices…</p><div class="loading-line large"></div><div class="loading-line"></div><button type="button" @click="cancelPrice(true)">Cancel</button></div>
       <template v-if="quote && !pricing">
-        <div v-if="stale" class="alert" role="status"><strong>Configuration changed</strong><p>This estimate is for the configuration below. Get price to update it.</p></div>
+        <div v-if="stale" class="alert note" role="status"><strong>Configuration changed</strong><p>This estimate is for the configuration below. Get price to update it.</p></div>
         <p class="tag" v-if="!stale && complete">Estimate ready</p>
         <h3 class="quote-id">[[ quote.config.size ]]</h3>
         <p class="context">[[ regionLabel(quote.config.region) ]]<br>[[ operationLabel(quote.config.operation) ]] · [[ quote.config.arch ]] · Shared tenancy</p>
-        <p class="price">[[ total === null ? 'Total unavailable' : money({currency: quote.instance.listPrice.pricePerUnit.currency, value: total}) ]] <small v-if="total !== null">/ month</small></p>
+        <p class="price">[[ total === null ? 'Total unavailable' : money({currency: quote.instance.listPrice.pricePerUnit.currency, value: total}) ]] <small v-if="total !== null">/ month</small><span v-if="priceChange !== null" class="change" :class="priceChange > 0 ? 'up' : 'down'"><span aria-hidden="true">[[ priceChangeText ]]</span><span class="visually-hidden">[[ priceChangeText.slice(1) ]] [[ priceChange > 0 ? 'higher' : 'lower' ]] than the previous estimate</span></span></p>
         <dl class="breakdown">
           <div><dt>EC2 · 730 hours</dt><dd>[[ productMoney(quote.instance) ]]</dd></div>
           <div><dt>EBS · [[ quote.config.voltype ]] · [[ quote.config.volsize ]] GiB</dt><dd>[[ productMoney(quote.volume) ]]</dd></div>
@@ -88,7 +89,8 @@
       </div>
     </template>
   </section>
-  <p class="announce" role="status" aria-live="polite">[[ notice ]]</p>
+  <p class="visually-hidden" role="status" aria-live="polite">[[ notice ]]</p>
+  <div v-if="toast" class="toast" role="status" @mouseenter="pauseToast" @mouseleave="resumeToast" @focusin="pauseToast" @focusout="resumeToast"><p>[[ toast ]]</p><button type="button" class="toast-close" @click="closeToast" aria-label="Dismiss">×</button></div>
 </div>
 <p id="startup-status" class="shell" role="status">Loading EC2 QuickLook…</p>
 {% endblock %}
