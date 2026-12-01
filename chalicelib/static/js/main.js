@@ -67,7 +67,7 @@ QuickLook.mount({
     },
     priceChangeText() {
       const size = Math.abs(this.priceChange);
-      return `${this.priceChange > 0 ? '↑' : '↓'}${size < 1 ? size.toFixed(1) : Math.round(size)}%`;
+      return `${size < 1 ? size.toFixed(1) : Math.round(size)}%`;
     },
     estimateState() {
       if (this.pricing || !this.quote) return 'neutral';

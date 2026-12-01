@@ -57,7 +57,7 @@
         <p class="tag" v-if="!stale && complete">Estimate ready</p>
         <h3 class="quote-id">[[ quote.config.size ]]</h3>
         <p class="context">[[ regionLabel(quote.config.region) ]]<br>[[ operationLabel(quote.config.operation) ]] · [[ quote.config.arch ]] · Shared tenancy</p>
-        <p class="price">[[ total === null ? 'Total unavailable' : money({currency: quote.instance.listPrice.pricePerUnit.currency, value: total}) ]] <small v-if="total !== null">/ month</small><span v-if="priceChange !== null" class="change" :class="priceChange > 0 ? 'up' : 'down'"><span aria-hidden="true">[[ priceChangeText ]]</span><span class="visually-hidden">[[ priceChangeText.slice(1) ]] [[ priceChange > 0 ? 'higher' : 'lower' ]] than the previous estimate</span></span></p>
+        <p class="price">[[ total === null ? 'Total unavailable' : money({currency: quote.instance.listPrice.pricePerUnit.currency, value: total}) ]] <small v-if="total !== null">/ month</small><span v-if="priceChange !== null" class="change" :class="priceChange > 0 ? 'up' : 'down'"><span aria-hidden="true">[[ priceChangeText ]]<svg class="arrow" :class="{ down: priceChange < 0 }" viewBox="0 0 10 12" focusable="false"><path d="M5 11V1.5M1.5 5 5 1.5 8.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="visually-hidden">[[ priceChangeText ]] [[ priceChange > 0 ? 'higher' : 'lower' ]] than the previous estimate</span></span></p>
         <dl class="breakdown">
           <div><dt>EC2 · 730 hours</dt><dd>[[ productMoney(quote.instance) ]]</dd></div>
           <div><dt>EBS · [[ quote.config.voltype ]] · [[ quote.config.volsize ]] GiB</dt><dd>[[ productMoney(quote.volume) ]]</dd></div>
